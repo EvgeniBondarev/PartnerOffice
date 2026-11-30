@@ -30,13 +30,17 @@ interface OrderRowActionsProps {
  */
 export function OrderRowActions({ order, canChangeStatus, canPrint, busy, size = 400, primary = false, onStatus, onPrint, onReturn }: OrderRowActionsProps) {
   const cancelled = isCancelledOzonOrder(order.marketplace, order.ozonStatus);
-  const action = canChangeStatus && !cancelled && order.statusAction ? order.statusAction : null;
+  const awaitingOzonShipment = isOzonOrder(order.marketplace) &&
+    ['ожидает отгрузки', 'awaiting_deliver'].includes((order.ozonStatus ?? '').trim().toLowerCase());
+  const waitingMark = canChangeStatus && order.statusAction === 'ship' && awaitingOzonShipment;
+  const action = canChangeStatus && !cancelled && !waitingMark && order.statusAction ? order.statusAction : null;
   const label = isOzonOrder(order.marketplace) && canPrint && !(cancelled && order.canReturnToShelf);
-  if (!action && !label && !order.partnerShipmentConfirmed && !order.canReturnToShelf) return null;
+  if (!action && !waitingMark && !label && !order.partnerShipmentConfirmed && !order.canReturnToShelf) return null;
 
   return (
     <div className="pa-actions">
       {order.partnerShipmentConfirmed && <span>Отгружен партнёром</span>}
+      {waitingMark && <span>Ожидает отгрузки на Ozon</span>}
       {action && (
         <Button
           variant={primary ? 'primary' : 'action-secondary'}

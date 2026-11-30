@@ -135,6 +135,14 @@ describe('Список заказов', () => {
     expect(within(row(4)).queryByRole('button', { name: /Этикетка/ })).not.toBeInTheDocument();
   });
 
+  it('для собранного отправления Ozon показывает пометку вместо повторной отгрузки', async () => {
+    ordersApi(PARTNER_FULL, [order(1, { statusAction: 'ship', ozonStatus: 'Ожидает отгрузки' })]);
+    renderApp('/orders');
+    const r = await screen.findByRole('row', { name: /Заказ 0123-0001-1/ });
+    expect(within(r).getByText('Ожидает отгрузки на Ozon')).toBeInTheDocument();
+    expect(within(r).queryByRole('button', { name: 'Отгрузить' })).not.toBeInTheDocument();
+  });
+
   it('выделяет готовую этикетку зелёной кнопкой', async () => {
     ordersApi(PARTNER_FULL, [order(1, { hasLabel: true })]);
     renderApp('/orders');
@@ -564,9 +572,9 @@ describe('Статус Studio2: «Принят» → «Отгрузить»', ()
     expect(within(drawer).getByText('Ожидает отгрузки')).toBeInTheDocument();
     expect(within(drawer).getByText('Принят на складе').closest('.po-badge__badge')).toBeInTheDocument();
 
-    await user.click(within(drawer).getByRole('button', { name: 'Отгрузить' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Отгрузить заказ?' })).getByRole('button', { name: 'Отгрузить' }));
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/partner-api/orders/1/status/ship')).toBe(true));
+    expect(within(drawer).getByText('Ожидает отгрузки на Ozon')).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: 'Отгрузить' })).not.toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST' && c.url === '/partner-api/orders/1/status/ship')).toBe(false);
   });
 
   it('409: статус уже сменили в Studio2 — предупреждение и строка перечитывается', async () => {
