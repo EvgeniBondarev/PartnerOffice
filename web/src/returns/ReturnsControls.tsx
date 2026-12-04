@@ -12,7 +12,7 @@ import { FilterSection } from '../ui/FilterSection';
 import { SearchField } from '../ui/SearchField';
 import { TextField } from '../ui/TextField';
 import { plural, rowKey, suggestionLabel } from './returnsModel';
-import type { ReturnsSection } from './useReturnsQuery';
+import { RETURNS_SECTIONS, type ReturnsSection } from './useReturnsQuery';
 
 const STATUS_OPTIONS = [
   { value: 'ArrivedAtReturnPlace', label: 'В пункте выдачи' }, { value: 'CheckAtPickupPoint', label: 'Проверка на ПВЗ' }
@@ -44,6 +44,9 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
   const supplier = section === 'supplier';
   const warehouse = section === 'warehouse';
   const outbound = supplier || warehouse;
+  const defect = section === 'defect';
+  /** Разделы по решениям разбора: без приёмки, статуса Ozon и пункта выдачи. */
+  const decided = outbound || shelf || defect;
   const facets = facetData?.facets;
   const cabinets = facetData?.cabinets ?? data?.cabinets ?? [];
   const suppliers = facetData?.suppliers ?? supplierNames;
@@ -68,7 +71,7 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
     ...(panelFilters.dateFrom || panelFilters.dateTo ? [{ id: 'date', label: `${received ? 'Получено' : 'Возврат'}: ${formatRange(panelFilters.dateFrom, panelFilters.dateTo)}`, onRemove: () => change({ dateFrom: '', dateTo: '' }) }] : [])
   ];
   const renderPanel = (hideTitle: boolean) => <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clear}>
-    {outbound || shelf
+    {decided
       ? null
       : received
       ? (facetData || data) && (!facets?.marks || facets.marks.length > 0 || !!panelFilters.mark) && <FilterSection title="Приёмка" active={!!panelFilters.mark}><MarkFilter value={panelFilters.mark} available={facets?.marks} availableSubs={facets?.mark_subs} onChange={value => change({ mark: value })} /></FilterSection>
@@ -81,8 +84,8 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
     {cabinets.length > 0 && <FilterSection title="Кабинет" active={!!panelFilters.clientId}>
       <CheckboxGroup value={panelFilters.clientId} options={cabinets.map(c => ({ value: String(c.id), label: c.name }))} onChange={value => change({ clientId: value })} />
     </FilterSection>}
-    {!shelf && !outbound && <FilterSection title="Пункт выдачи" active={!!panelFilters.pvz}><TextField label="Название пункта" value={pvzDraft} onValueChange={setPvzDraft} size={500} maxLength={100} /></FilterSection>}
-    <DateFilterSection title={outbound ? 'Дата решения' : shelf ? 'Дата перемещения' : received ? 'Дата получения' : 'Дата возврата'} from={panelFilters.dateFrom} to={panelFilters.dateTo} onChange={(dateFrom, dateTo) => change({ dateFrom, dateTo })} />
+    {!decided && <FilterSection title="Пункт выдачи" active={!!panelFilters.pvz}><TextField label="Название пункта" value={pvzDraft} onValueChange={setPvzDraft} size={500} maxLength={100} /></FilterSection>}
+    <DateFilterSection title={outbound || defect ? 'Дата решения' : shelf ? 'Дата перемещения' : received ? 'Дата получения' : 'Дата возврата'} from={panelFilters.dateFrom} to={panelFilters.dateTo} onChange={(dateFrom, dateTo) => change({ dateFrom, dateTo })} />
   </FilterPanel>;
   return <FilterLayout
       heading={<>
@@ -95,6 +98,8 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
         ? 'Возвраты, которые по решению сотрудников нужно отправить поставщику. Скачайте ТТН и передайте товар вместе с ней.'
         : warehouse
         ? 'Возвраты, которые по решению сотрудников возвращаются на наш склад: перемещение в 1С создано. Когда товар придёт к нам, статус станет «Получено нами».'
+        : defect
+        ? 'Возвраты, где сотрудники подтвердили брак, который вы отметили при приёмке. Позиции остаются у вас, здесь хранятся все такие решения вместе с вашими фото и комментариями.'
         : shelf
         ? 'Возвраты, которые по решению сотрудников остаются у вас: перемещение на ваш склад в 1С проведено. «Принят» у заказа с тем же артикулом резервирует позицию, а после отправки заказа она списывается.'
         : 'Возвраты и FBO-коробки, которые Ozon уже передал продавцу и которые ещё не закрыты в архив.'}</p>
@@ -108,10 +113,11 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
       <ReturnsTab to="/returns/shelf" label="Полка" count={counts.shelf} />
       <ReturnsTab to="/returns/supplier" label="Возврат поставщику" count={counts.supplier} />
       <ReturnsTab to="/returns/warehouse" label="Возврат на склад" count={counts.warehouse} />
+      <ReturnsTab to="/returns/defect" label="Брак" count={counts.defect} />
     </nav>
     <form ref={formRef} className="pa-list__search" role="search" aria-label="Поиск возвратов" onSubmit={apply}>
       <div className="pa-list__search-field">
-        <SearchField label="Поиск возвратов" placeholder={received && canWork ? 'Товар, артикул, коробка, документ 1С или код со сканера' : received || shelf || outbound ? 'Товар, артикул, коробка или документ' : 'Товар, артикул, отправление или коробка'} value={searchDraft}
+        <SearchField label="Поиск возвратов" placeholder={received && canWork ? 'Товар, артикул, коробка, документ 1С или код со сканера' : received || decided ? 'Товар, артикул, коробка или документ' : 'Товар, артикул, отправление или коробка'} value={searchDraft}
           onValueChange={onSearchValue}
           onFocus={onSearchFocus}
           onBlur={onSearchBlur}
@@ -147,7 +153,7 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
 /** Вкладка раздела по брендбуку (tabs.css); количество серым, чтобы не спорить с названием и активным цветом. */
 function ReturnsTab({ to, label, count }: { to: string; label: string; count: number | null }) {
   return <NavLink to={to} className="po-tab__tab" onClick={() => {
-    try { window.localStorage.setItem('partner-office.returns-section', to.endsWith('/transit') ? 'transit' : to.endsWith('/received') ? 'received' : to.endsWith('/shelf') ? 'shelf' : to.endsWith('/supplier') ? 'supplier' : to.endsWith('/warehouse') ? 'warehouse' : 'waiting'); } catch { /* storage may be unavailable */ }
+    try { window.localStorage.setItem('partner-office.returns-section', RETURNS_SECTIONS.find(section => to.endsWith(`/${section}`)) ?? 'waiting'); } catch { /* storage may be unavailable */ }
   }}>
     {({ isActive }) => <div className={`po-data-cell__dataCell po-tab-content__tabContent po-tab-content__size-500${isActive ? ' po-tab-content__active' : ''}`} style={{ '--columns': '1fr' } as CSSProperties}>
       <div className="po-data-cell__content"><div className="po-data-content__dataContent po-data-content__size-500">

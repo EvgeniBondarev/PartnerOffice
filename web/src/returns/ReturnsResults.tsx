@@ -16,6 +16,7 @@ import { displayedRows, isResale, rowKey } from './returnsModel';
 import type { ScanResult } from './useReturnActions';
 import type { ReturnsSection } from './useReturnsQuery';
 import { GiveoutDialog, GiveoutThumbnail, useGiveouts } from './Giveout';
+import { DefectPhotos } from './DefectPhotos';
 import emptyIllustration from '../assets/illustrations/returns-empty.webp';
 
 const TH = 'po-table-cell-base__cell po-table-cell-base__th ozi-table-400-true po-table-cell-base__size-500 po-table-cell-base__vertical-align-top po-table-cell-base__bottomBorder po-table-cell-base__horizontal-align-left';
@@ -28,6 +29,7 @@ const POSTING: Column = ['posting', 'Отправление / коробка'];
 const SHELF_COLUMNS: Column[] = [PRODUCT, POSTING, ['warehouse', 'Склад партнёра'], ['moved', 'Перемещено'], ['status', 'Статус']];
 const SUPPLIER_COLUMNS: Column[] = [PRODUCT, POSTING, ['doc', 'Склад и документ'], ['ttn', 'ТТН'], ['status', 'Статус']];
 const WAREHOUSE_COLUMNS: Column[] = [PRODUCT, POSTING, ['doc', 'Склад и документ'], ['status', 'Статус']];
+const DEFECT_COLUMNS: Column[] = [PRODUCT, POSTING, ['comment', 'Ваш комментарий'], ['photos', 'Фото'], ['status', 'Статус']];
 const mainColumns = (waiting: boolean, hasMark: boolean): Column[] => [PRODUCT, POSTING, ['supplier', 'Поставщик'], ['ozon-status', 'Статус Ozon'], ['place', 'Пункт выдачи'],
   ...(waiting ? [['giveout', 'Штрихкод получения'] as const] : []), ['date', 'Дата'], ['qty', 'Кол-во'], ...(hasMark ? [['mark', 'Приёмка'] as const] : [])];
 /** Статусы решений «К отправке»: «Оформлен» ждёт отправки, остальные — движение товара уже произошло. */
@@ -79,6 +81,7 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   const supplier = section === 'supplier';
   const warehouse = section === 'warehouse';
   const outbound = supplier || warehouse;
+  const defect = section === 'defect';
   const cabinets = data?.cabinets ?? [];
   const cabinetName = (row: ReturnRow) => cabinets.find(c => c.ozonClientId === row.client_id)?.name || '—';
   const rows = displayedRows(items, expandedUnits);
@@ -91,7 +94,7 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   };
   const hasMark = pickable && (canWork || received);
   /** Колонка «Статус Ozon» есть в «Ждёт получения» и «Получено»; на полке и в отправке её нет. */
-  const hasOzonStatus = !shelf && !outbound;
+  const hasOzonStatus = !shelf && !outbound && !defect;
   /** Кнопка «История позиции»: рядом со статусом Ozon, а где такой колонки нет (полка, отправка) — в товаре. */
   const historyButton = (row: ReturnRow) => <HistoryButton title={row.name || 'Товар'} history={row.history} schema={row.schema}
     posting={row.pair?.posting_number || (row.return_type === 'fbo' ? null : row.posting_number)} resalePosting={isResale(row) ? row.posting_number : null}
@@ -143,9 +146,16 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
       <div>{formatQuantity(reservation.qty)}{reservation.at ? ` · ${formatUtcDateTime(reservation.at)}` : ''}</div>
     </div>)}
   </>;
+  // «Брак»: комментарий и фото, которые партнёр приложил при приёмке; статус — решение сотрудника и его дата.
+  const defectComment = (row: ReturnRow) => row.comment ? <span className="pa-defect-comment">{row.comment}</span> : <span className="pa-sub">—</span>;
+  const defectPhotos = (row: ReturnRow) => <DefectPhotos keys={row.units?.length ? row.units.map(unit => unit.key!).filter(Boolean) : row.key ? [row.key] : []} onOpen={setImage} />;
+  const defectStatus = (row: ReturnRow) => <><Badge kind="secondary negative">{row.decision?.status_name || 'Брак'}</Badge>
+    <div className="pa-sub">{row.decision?.status_at ? formatUtcDateTime(row.decision.status_at) : ''}</div></>;
   const markCell = (row: ReturnRow) => received && row.key?.startsWith('shelf-order:') && row.review === 'queue'
     ? <Badge kind="secondary warning">На разборе</Badge>
     : <ReturnMarkCell row={row} canWork={canWork} busy={!!row.key && saving.includes(row.key)} onChange={(patch, operationId) => mark(row, patch, operationId)} />;
+  const listLabel = supplier ? 'Возвраты поставщику' : warehouse ? 'Возвраты на склад' : shelf ? 'Возвраты на полке' : defect ? 'Возвраты с браком'
+    : received ? 'Полученные возвраты' : 'Возвраты, ожидающие получения';
   const listEnd = <>
     <div ref={sentinelRef} className="pa-scroll__end" aria-hidden="true" />
     {moreError && <div className="pa-scroll__footer"><Informer kind="error" action={<Button variant="action-secondary" size={400} onClick={loadMore}>Повторить</Button>}>{moreError}</Informer></div>}
@@ -168,11 +178,17 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
         {!loading && !error && data && items.length === 0 && <EmptyState illustration={emptyIllustration} title={searching ? 'Ничего не найдено' : 'Возвратов пока нет'}>{searching ? 'Попробуйте изменить или сбросить фильтры.' : 'Возвраты появятся здесь, когда Ozon передаст данные.'}</EmptyState>}
         {!error && (loading || items.length > 0) && (
           phone
-            ? <ul className="pa-returns-cards" aria-label={supplier ? 'Возвраты поставщику' : warehouse ? 'Возвраты на склад' : shelf ? 'Возвраты на полке' : received ? 'Полученные возвраты' : 'Возвраты, ожидающие получения'} aria-busy={loading}>{loading ? skeletonCards(6) : [...rows.map(row => <li ref={row.key === highlighted ? highlightedCard : undefined} className={`pa-returns-card${row.key === highlighted ? ' pa-returns__row--highlight' : ''}`} key={rowKey(row)}>
+            ? <ul className="pa-returns-cards" aria-label={listLabel} aria-busy={loading}>{loading ? skeletonCards(6) : [...rows.map(row => <li ref={row.key === highlighted ? highlightedCard : undefined} className={`pa-returns-card${row.key === highlighted ? ' pa-returns__row--highlight' : ''}`} key={rowKey(row)}>
                 {productCell(row)}
                 <dl className="pa-returns-card__details">
                   <dt>Отправление / коробка</dt><dd>{postingCell(row)}</dd>
-                  {outbound ? <>
+                  {defect ? <>
+                    <dt>Ваш комментарий</dt><dd>{defectComment(row)}</dd>
+                    <dt>Фото</dt><dd>{defectPhotos(row)}</dd>
+                    <dt>Статус</dt><dd>{defectStatus(row)}</dd>
+                    <dt>Кабинет</dt><dd>{cabinetName(row)}</dd>
+                    <dt>Количество</dt><dd>{formatQuantity(row.qty)}</dd>
+                  </> : outbound ? <>
                     <dt>Склад и документ</dt><dd>{outboundDoc(row)}</dd>
                     <dt>Статус</dt><dd>{outboundStatus(row)}</dd>
                     <dt>Кабинет</dt><dd>{cabinetName(row)}</dd>
@@ -195,11 +211,15 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
                 {supplier && <div className="pa-returns__mark-box pa-returns-card__mark">{outboundTtn(row)}</div>}
                 {hasMark && <div className="pa-returns__mark-box pa-returns-card__mark">{markCell(row)}</div>}
               </li>), ...(loadingMore ? skeletonCards(3) : [])]}</ul>
-            : <div className="pa-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label={supplier ? 'Возвраты поставщику' : warehouse ? 'Возвраты на склад' : shelf ? 'Возвраты на полке' : received ? 'Полученные возвраты' : 'Возвраты, ожидающие получения'}><div className={`pa-table${outbound ? ` pa-table--outbound pa-table--${section}` : shelf ? ' pa-table--shelf' : ` pa-table--main pa-table--${section}`}`}><table className="po-table__table"><thead><tr className="po-table-row__row">{(supplier ? SUPPLIER_COLUMNS : warehouse ? WAREHOUSE_COLUMNS : shelf ? SHELF_COLUMNS : mainColumns(section === 'waiting', hasMark)).map(([key, label]) => <th className={`${TH} ${col(key)}`} key={key}>{label}</th>)}</tr></thead>
+            : <div className="pa-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label={listLabel}><div className={`pa-table${outbound ? ` pa-table--outbound pa-table--${section}` : shelf ? ' pa-table--shelf' : defect ? ' pa-table--defect' : ` pa-table--main pa-table--${section}`}`}><table className="po-table__table"><thead><tr className="po-table-row__row">{(supplier ? SUPPLIER_COLUMNS : warehouse ? WAREHOUSE_COLUMNS : shelf ? SHELF_COLUMNS : defect ? DEFECT_COLUMNS : mainColumns(section === 'waiting', hasMark)).map(([key, label]) => <th className={`${TH} ${col(key)}`} key={key}>{label}</th>)}</tr></thead>
               <tbody>{loading ? skeletonRows(8, hasMark) : [...rows.map(row => <tr ref={row.key === highlighted ? highlightedRow : undefined} className={`po-table-row__row${row.key === highlighted ? ' pa-returns__row--highlight' : ''}`} key={rowKey(row)}>
                 <td className={`${TD} pa-col-product ${col('product')}`}>{productCell(row)}</td>
                 <td className={`${TD} ${col('posting')}`}>{postingCell(row)}</td>
-                {outbound ? <>
+                {defect ? <>
+                  <td className={`${TD} ${col('comment')}`}>{defectComment(row)}<div className="pa-sub">{formatQuantity(row.qty)}</div></td>
+                  <td className={`${TD} ${col('photos')}`}>{defectPhotos(row)}</td>
+                  <td className={`${TD} ${col('status')}`}>{defectStatus(row)}</td>
+                </> : outbound ? <>
                   <td className={`${TD} ${col('doc')}`}>{outboundDoc(row)}</td>
                   {supplier && <td className={`${TD} ${col('ttn')}`}>{outboundTtn(row)}</td>}
                   <td className={`${TD} ${col('status')}`}>{outboundStatus(row)}</td>

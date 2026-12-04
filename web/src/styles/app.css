@@ -659,6 +659,16 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
 .pa-list .pa-table.pa-table--shelf .pa-returns__col--warehouse { width: 20%; }
 .pa-list .pa-table.pa-table--shelf .pa-returns__col--moved { width: 18%; }
 .pa-list .pa-table.pa-table--shelf .pa-returns__col--status { width: 12%; }
+.pa-list .pa-table.pa-table--defect .pa-returns__col--product { width: 30%; }
+.pa-list .pa-table.pa-table--defect .pa-returns__col--posting { width: 18%; }
+.pa-list .pa-table.pa-table--defect .pa-returns__col--comment { width: 22%; }
+.pa-list .pa-table.pa-table--defect .pa-returns__col--photos { width: 18%; }
+.pa-list .pa-table.pa-table--defect .pa-returns__col--status { width: 12%; }
+.pa-defect-comment { overflow-wrap: anywhere; white-space: pre-line; }
+.pa-defect-photos { display: flex; flex-wrap: wrap; gap: 6px; }
+.pa-defect-photos__item { display: block; width: 48px; height: 48px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: var(--ozi-layer-surface-transparent); cursor: zoom-in; }
+.pa-defect-photos__item img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pa-defect-photos__item:focus-visible { outline: 2px solid var(--ozi-text-action); outline-offset: 2px; }
 .pa-list .pa-table--outbound .po-badge__badge, .pa-list .pa-table--shelf .po-badge__badge,
 .pa-list .pa-table--main .pa-returns__status-box .po-badge__badge { height: auto; max-width: 100%; min-height: 24px; }
 .pa-list .pa-table--outbound .po-badge__label, .pa-list .pa-table--shelf .po-badge__label,
