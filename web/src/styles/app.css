@@ -398,6 +398,26 @@ button.po-day:disabled { cursor: default; }
 .pa-lightbox__close:focus-visible { outline: 2px solid var(--action-400); border-radius: 12px; }
 
 .pa-lightbox__spinner { color: var(--ozi-static-text-primary-on-dark-transparent); height: 48px; width: 48px; }
+/* Галерея: место под полосу миниатюр, стрелки по бокам экрана */
+.pa-lightbox--gallery .pa-lightbox__image { max-height: calc(90vh - 96px); }
+.pa-lightbox__nav {
+  align-items: center; background: rgba(0, 0, 0, .35); border: 0; border-radius: 50%; color: var(--ozi-static-text-primary-on-dark-transparent); cursor: pointer;
+  display: grid; height: 56px; padding: 0; place-items: center; position: fixed; top: calc(50% - 48px); width: 56px;
+}
+.pa-lightbox__nav .po-icon { height: 32px; width: 32px; }
+.pa-lightbox__nav:hover { background: rgba(0, 0, 0, .55); }
+.pa-lightbox__nav:focus-visible { outline: 2px solid var(--action-400); }
+.pa-lightbox__nav--prev { left: 24px; }
+.pa-lightbox__nav--next { right: 24px; }
+.pa-lightbox__strip { align-items: center; bottom: 16px; display: flex; flex-direction: column; gap: 8px; left: 50%; max-width: calc(100vw - 32px); position: fixed; transform: translateX(-50%); }
+.pa-lightbox__counter { color: var(--ozi-static-text-primary-on-dark-transparent); font-size: 14px; }
+.pa-lightbox__thumbs { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+.pa-lightbox__thumbs::-webkit-scrollbar { display: none; }
+.pa-lightbox__thumb { background: none; border: 2px solid transparent; border-radius: 8px; cursor: pointer; flex: 0 0 52px; height: 52px; opacity: .6; overflow: hidden; padding: 0; width: 52px; }
+.pa-lightbox__thumb img { display: block; height: 100%; object-fit: cover; width: 100%; }
+.pa-lightbox__thumb--active { border-color: var(--ozi-static-text-primary-on-dark-transparent); opacity: 1; }
+.pa-lightbox__thumb:hover { opacity: 1; }
+.pa-lightbox__thumb:focus-visible { outline: 2px solid var(--action-400); }
 
 /* ---------- Адаптация к узким экранам ---------- */
 @media (max-width: 900px) {
@@ -428,6 +448,9 @@ button.po-day:disabled { cursor: default; }
   .pa-details { grid-template-columns: 1fr; gap: 4px; }
   .pa-details__term { margin-top: 8px; }
   .pa-lightbox__close { right: 4px; top: 4px; }
+  .pa-lightbox__nav { height: 44px; width: 44px; }
+  .pa-lightbox__nav--prev { left: 8px; }
+  .pa-lightbox__nav--next { right: 8px; }
 }
 
 @media (max-width: 420px) {
@@ -665,10 +688,19 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
 .pa-list .pa-table.pa-table--defect .pa-returns__col--photos { width: 18%; }
 .pa-list .pa-table.pa-table--defect .pa-returns__col--status { width: 12%; }
 .pa-defect-comment { overflow-wrap: anywhere; white-space: pre-line; }
-.pa-defect-photos { display: flex; flex-wrap: wrap; gap: 6px; }
-.pa-defect-photos__item { display: block; width: 48px; height: 48px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: var(--ozi-layer-surface-transparent); cursor: zoom-in; }
-.pa-defect-photos__item img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pa-defect-photos__item:focus-visible { outline: 2px solid var(--ozi-text-action); outline-offset: 2px; }
+/* Фото брака в ячейке: одна строка миниатюр, прокрутка стрелками (и свайпом), подпись «N фото» */
+.pa-defect-carousel { min-width: 0; max-width: 100%; }
+.pa-defect-carousel__row { align-items: center; display: flex; gap: 4px; min-width: 0; }
+.pa-defect-carousel__track { display: flex; flex: 1 1 auto; gap: 6px; min-width: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pa-defect-carousel__track::-webkit-scrollbar { display: none; }
+.pa-defect-carousel__item { background: var(--ozi-layer-surface-transparent); border: 0; border-radius: 8px; cursor: zoom-in; flex: 0 0 48px; height: 48px; overflow: hidden; padding: 0; scroll-snap-align: start; width: 48px; }
+.pa-defect-carousel__item img { display: block; height: 100%; object-fit: cover; width: 100%; }
+.pa-defect-carousel__item:focus-visible { outline: 2px solid var(--ozi-text-action); outline-offset: -2px; }
+.pa-defect-carousel__arrow { align-items: center; background: var(--ozi-bg-secondary-transparent); border: 0; border-radius: 50%; color: var(--ozi-text-primary-transparent); cursor: pointer; display: inline-flex; flex: none; height: 24px; justify-content: center; padding: 0; width: 24px; }
+.pa-defect-carousel__arrow:disabled { cursor: default; opacity: .35; }
+.pa-defect-carousel__arrow:focus-visible { outline: 2px solid var(--ozi-text-action); outline-offset: 1px; }
+.pa-defect-carousel__arrow--prev .po-icon, .pa-lightbox__nav--prev .po-icon { transform: rotate(180deg); }
+.pa-defect-carousel__count { margin-top: 4px; }
 .pa-list .pa-table--outbound .po-badge__badge, .pa-list .pa-table--shelf .po-badge__badge,
 .pa-list .pa-table--main .pa-returns__status-box .po-badge__badge { height: auto; max-width: 100%; min-height: 24px; }
 .pa-list .pa-table--outbound .po-badge__label, .pa-list .pa-table--shelf .po-badge__label,
