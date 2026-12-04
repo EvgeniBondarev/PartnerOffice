@@ -1111,6 +1111,35 @@ describe('Возвраты', () => {
       expect(await within(row('Позиция без снимков')).findByText('Без фото')).toBeInTheDocument();
     });
 
+    it('фото строки — карусель в одну строку; просмотр листается стрелками и клавишами ←/→ по кругу', async () => {
+      const user = userEvent.setup();
+      const ids = ['1', '2', '3'].map(n => n.repeat(32) + '.jpg');
+      mockApi({
+        '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4] }),
+        '/partner-api/returns/photos?*': () => json(ids.map(id => ({ id }))),
+        '/partner-api/returns?*': () => json(defectPage())
+      });
+      renderApp('/returns/defect');
+      const carousel = await screen.findByRole('group', { name: 'Фото брака: 3' });
+      expect(within(carousel).getAllByRole('button', { name: /Открыть фото брака/ })).toHaveLength(3);
+      expect(within(carousel).getByText('3 фото')).toBeInTheDocument();
+      await user.click(within(carousel).getByRole('button', { name: 'Открыть фото брака 2' }));
+      const viewer = await screen.findByRole('dialog', { name: 'Фото: Фото брака 2' });
+      expect(within(viewer).getByText('2 из 3')).toBeInTheDocument();
+      await user.click(within(viewer).getByRole('button', { name: 'Следующее фото' }));
+      expect(within(viewer).getByText('3 из 3')).toBeInTheDocument();
+      expect(within(viewer).getByRole('img', { name: 'Фото брака 3' })).toHaveAttribute('src', expect.stringContaining(ids[2]));
+      await user.keyboard('{ArrowRight}');
+      expect(within(viewer).getByText('1 из 3')).toBeInTheDocument();
+      await user.keyboard('{ArrowLeft}');
+      expect(within(viewer).getByText('3 из 3')).toBeInTheDocument();
+      await user.click(within(viewer).getByRole('button', { name: 'Показать фото 2' }));
+      expect(within(viewer).getByText('2 из 3')).toBeInTheDocument();
+      expect(within(viewer).getByRole('button', { name: 'Показать фото 2' })).toHaveAttribute('aria-current', 'true');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
     it('последняя открытая вкладка «Брак» запоминается', async () => {
       mockApi({
         '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4] }),

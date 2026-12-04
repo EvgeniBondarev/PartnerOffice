@@ -148,7 +148,7 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   </>;
   // «Брак»: комментарий и фото, которые партнёр приложил при приёмке; статус — решение сотрудника и его дата.
   const defectComment = (row: ReturnRow) => row.comment ? <span className="pa-defect-comment">{row.comment}</span> : <span className="pa-sub">—</span>;
-  const defectPhotos = (row: ReturnRow) => <DefectPhotos keys={row.units?.length ? row.units.map(unit => unit.key!).filter(Boolean) : row.key ? [row.key] : []} onOpen={setImage} />;
+  const defectPhotos = (row: ReturnRow) => <DefectPhotos keys={row.units?.length ? row.units.map(unit => unit.key!).filter(Boolean) : row.key ? [row.key] : []} />;
   const defectStatus = (row: ReturnRow) => <><Badge kind="secondary negative">{row.decision?.status_name || 'Брак'}</Badge>
     <div className="pa-sub">{row.decision?.status_at ? formatUtcDateTime(row.decision.status_at) : ''}</div></>;
   const markCell = (row: ReturnRow) => received && row.key?.startsWith('shelf-order:') && row.review === 'queue'
