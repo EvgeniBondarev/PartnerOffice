@@ -35,6 +35,16 @@ export function Lightbox({ src, fallbackSrc, alt, onClose, gallery }: LightboxPr
   const count = gallery?.images.length ?? 0;
   const step = (delta: number) => { if (gallery && count > 1) gallery.onIndexChange((gallery.index + delta + count) % count); };
 
+  // Соседние фото грузим заранее: листание показывает их сразу (браузер берёт из своего кэша).
+  const neighbours = gallery && count > 1
+    ? [...new Set([(gallery.index + 1) % count, (gallery.index - 1 + count) % count])].map(index => gallery.images[index].src) : [];
+  const neighbourKey = neighbours.join('\n');
+  useEffect(() => {
+    if (!neighbourKey) return;
+    // Не отменяем при листании: соседнее фото чаще всего и откроют следующим, начатая загрузка ему пригодится.
+    neighbourKey.split('\n').forEach(url => { const image = new Image(); image.decoding = 'async'; image.src = url; });
+  }, [neighbourKey]);
+
   useEffect(() => {
     if (!gallery || count < 2) return;
     const onKey = (event: KeyboardEvent) => {

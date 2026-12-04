@@ -38,6 +38,14 @@ map "$partner_api_unsafe_path$partner_api_raw_target$partner_api_norm_target" $p
     "~^1(10|01|11)$" 1;
 }
 
+# Файл фото возврата (/partner-api/returns/photos/<32 hex>.jpg|png): id случайный, а файл под ним не меняется (Studio2 отклоняет
+# другие байты под тем же id), поэтому удачный ответ браузер хранит у себя неделю и повторно не скачивает. «private» — только
+# в браузере партнёра, не в общих кэшах. Ошибки (401, 404, 503) не кэшируются.
+map $status $partner_photo_cache {
+    200     "private, max-age=604800, immutable";
+    default "no-store";
+}
+
 server {
     listen 80;
     server_name _;
@@ -143,6 +151,29 @@ server {
         include /etc/nginx/snippets/security-headers.inc;
     }
 
+
+    # Файлы фото возврата: как /partner-api/, но с кэшем в браузере (см. map $partner_photo_cache). Регулярный location
+    # выигрывает у префиксного /partner-api/; список фото (/photos?key=) и загрузка/удаление идут общим путём без кэша.
+    location ~ "^/partner-api/returns/photos/[0-9a-f]{32}\.(jpg|png)$" {
+        set $studio2 "${STUDIO2_UPSTREAM}";
+        proxy_pass $studio2$request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host "${STUDIO2_HOST}";
+        proxy_set_header X-Real-IP $client_ip;
+        proxy_set_header X-Forwarded-For $client_ip;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+        # Замена и удаление фото (PUT/DELETE) идут сюда же: тело до 10 МБ, как в общем /partner-api/.
+        client_max_body_size 11m;
+        client_body_timeout 120s;
+        proxy_send_timeout 120s;
+        proxy_hide_header Cache-Control;
+        proxy_hide_header Pragma;
+        add_header Cache-Control $partner_photo_cache always;
+        include /etc/nginx/snippets/security-headers.inc;
+    }
 
     location /partner-api/ {
         set $studio2 "${STUDIO2_UPSTREAM}";
