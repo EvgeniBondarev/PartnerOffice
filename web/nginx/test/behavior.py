@@ -53,6 +53,20 @@ for path, status, cc in cases:
     if cc:
         check(any(cc in v for v in ccs), f"web {path}: Cache-Control has {cc!r}: {ccs}")
 check("max-age=31536000" in " ".join(get(WEB, "/assets/a.js")[1].get("cache-control", [])), "assets one-year max-age")
+
+# ---- 1а. Файл фото возврата кэшируется в браузере (private, неделя), список фото и прочий API — нет ----
+PHOTO = "/partner-api/returns/photos/" + "a" * 32 + ".jpg?key=fbs%3A1%3A2"
+for target, name in ((WEB, "web"), (VPS, "vps")):
+    s, h, body = get(target, PHOTO)
+    ccs = h.get("cache-control", [])
+    check(s == 200 and ccs == ["private, max-age=604800, immutable"], f"{name} photo file cached privately: {s} {ccs}")
+    check("pragma" not in h, f"{name} photo file without Pragma")
+    check(json.loads(body)["uri"] == PHOTO, f"{name} photo file proxied as is")
+    for path in ("/partner-api/returns/photos?key=k", "/partner-api/returns/photos/" + "a" * 32 + ".gif?key=k",
+                 "/partner-api/returns/photos/" + "A" * 32 + ".jpg?key=k"):
+        check(get(target, path)[1].get("cache-control") == ["no-store"], f"{name} {path} not cached")
+s, h, _ = get(WEB, "/partner-api/returns/photos/" + "b" * 32 + ".png?key=missing")
+check(s == 404 and h.get("cache-control") == ["no-store"], f"photo error not cached: {s} {h.get('cache-control')}")
 s, h, _ = get(WEB, "/site.webmanifest")
 check(h.get("content-type", [""])[0].startswith("application/manifest+json"), "manifest content-type")
 

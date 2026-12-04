@@ -41,6 +41,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._json([])
         with LOCK:
             HITS.append(path)
+        if path.startswith("/partner-api/returns/photos/") and path.endswith("key=missing"):
+            return self._json({"error": "not found"}, 404)
+        if path.startswith("/partner-api/returns/photos/") and "?" in path:
+            # Studio2 сам ставит no-store и Pragma: внутренний nginx должен заменить их своим кэшем
+            body = json.dumps({"uri": path}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "private, no-store")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path.split("?")[0] == "/partner-api/returns/events":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
