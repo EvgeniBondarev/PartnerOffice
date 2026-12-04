@@ -5,14 +5,15 @@ import { LoginPage } from './pages/LoginPage';
 import { OrdersPage } from './orders/OrdersPage';
 import { ReturnsPage } from './returns/ReturnsPage';
 import { HomePage } from './pages/HomePage';
+import { RETURNS_SECTIONS, type ReturnsSection } from './returns/useReturnsQuery';
 
 const RETURNS_SECTION_KEY = 'partner-office.returns-section';
 
-function lastReturnsSection(): 'waiting' | 'transit' | 'received' | 'shelf' | 'supplier' | 'warehouse' {
+function lastReturnsSection(): ReturnsSection {
   try {
     const saved = window.localStorage.getItem(RETURNS_SECTION_KEY);
     if (saved === 'outbound') return 'supplier';   // прежняя вкладка «К отправке»
-    return saved === 'transit' || saved === 'received' || saved === 'shelf' || saved === 'supplier' || saved === 'warehouse' ? saved : 'waiting';
+    return RETURNS_SECTIONS.find(section => section === saved) ?? 'waiting';
   } catch {
     return 'waiting';
   }
@@ -40,6 +41,7 @@ export function App() {
           <Route path="/returns/shelf" element={<ReturnsPage key="shelf" section="shelf" />} />
           <Route path="/returns/supplier" element={<ReturnsPage key="supplier" section="supplier" />} />
           <Route path="/returns/warehouse" element={<ReturnsPage key="warehouse" section="warehouse" />} />
+          <Route path="/returns/defect" element={<ReturnsPage key="defect" section="defect" />} />
           <Route path="/returns/outbound" element={<OutboundRedirect />} />
           <Route path="/" element={<HomePage />} />
         </Route>

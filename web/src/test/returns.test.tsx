@@ -1058,6 +1058,71 @@ describe('Возвраты', () => {
     });
   });
 
+  describe('«Брак»', () => {
+    const defectRow = (extra = {}) => ({ key: 'fbs:1:15', return_type: 'fbs', id: 15, client_id: '1', name: 'Сайлентблок STELLOX', offer_id: '7700201SX', posting_number: '0104848991-0347-2', qty: 1,
+      mark: 'accepted', defect: true, comment: 'Трещина корпуса', ...extra,
+      decision: { outcome: 'defect', status: 'defect', status_name: 'Брак', status_at: '2026-12-04T07:30:00Z', warehouse: null } });
+    const defectPage = (rows = [defectRow()]) => ({ items: rows, total: rows.length, page: 1, page_size: 50, snapshot_at: null, partial: false, cabinets });
+    const PHOTO = '0123456789abcdef0123456789abcdef.jpg';
+
+    it('показывает подтверждённый брак: комментарий партнёра, миниатюры его фото и статус; фото открывается крупно', async () => {
+      const user = userEvent.setup();
+      const calls = mockApi({
+        '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4] }),
+        '/partner-api/returns/photos?*': () => json([{ id: PHOTO }]),
+        '/partner-api/returns/counts': () => json({ counts: { defect: 3 } }),
+        '/partner-api/returns?*': () => json(defectPage())
+      });
+      renderApp('/returns/defect');
+      await screen.findByText('Сайлентблок STELLOX');
+      expect(param(listing(calls).url, 'section')).toBe('defect');
+      const region = screen.getByRole('region', { name: 'Возвраты с браком' });
+      for (const name of ['Ваш комментарий', 'Фото', 'Статус']) expect(within(region).getByRole('columnheader', { name })).toBeInTheDocument();
+      for (const name of ['Приёмка', 'Статус Ozon', 'Пункт выдачи']) expect(within(region).queryByRole('columnheader', { name })).not.toBeInTheDocument();
+      expect(within(region).getByText('Трещина корпуса')).toBeInTheDocument();
+      expect(within(region).getByText('Брак')).toBeInTheDocument();
+      const thumb = await within(region).findByRole('button', { name: 'Открыть фото брака 1' });
+      expect(within(thumb).getByRole('img')).toHaveAttribute('src', expect.stringContaining(`/partner-api/returns/photos/${PHOTO}?key=fbs%3A1%3A15`));
+      expect(calls.some(call => call.url.startsWith('/partner-api/returns/photos?key=fbs%3A1%3A15'))).toBe(true);
+      await user.click(thumb);
+      expect(await screen.findByRole('dialog', { name: 'Фото: Фото брака 1' })).toBeInTheDocument();
+      const tab = screen.getByRole('link', { name: /Брак/ });
+      expect(tab).toHaveAttribute('href', '/returns/defect');
+      await waitFor(() => expect(tab).toHaveTextContent('3'));
+    });
+
+    it('фото по каждой штуке строки; без фото — подпись, ошибка загрузки не ломает строку', async () => {
+      mockApi({
+        '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4] }),
+        '/partner-api/returns/photos?key=fbs%3A1%3A16': () => json([{ id: PHOTO }]),
+        '/partner-api/returns/photos?key=fbs%3A1%3A17': () => json([{ id: PHOTO }]),
+        '/partner-api/returns/photos?key=fbs%3A1%3A18': () => json({ error: 'down' }, 503),
+        '/partner-api/returns/photos?*': () => json([]),
+        '/partner-api/returns?*': () => json(defectPage([
+          defectRow({ key: 'fbs:1:16', name: 'Две штуки', units: [{ key: 'fbs:1:16', id: 16, client_id: '1' }, { key: 'fbs:1:17', id: 17, client_id: '1' }] }),
+          defectRow({ key: 'fbs:1:18', name: 'Ошибка фото' }),
+          defectRow({ key: 'fbs:1:19', name: 'Позиция без снимков', comment: '' })]))
+      });
+      renderApp('/returns/defect');
+      const region = await screen.findByRole('region', { name: 'Возвраты с браком' });
+      const row = (name: string) => within(region).getByText(name).closest('tr')!;
+      await waitFor(() => expect(within(row('Две штуки')).getAllByRole('button', { name: /Открыть фото брака/ })).toHaveLength(2));
+      expect(await within(row('Ошибка фото')).findByText('Фото не загрузились')).toBeInTheDocument();
+      expect(await within(row('Позиция без снимков')).findByText('Без фото')).toBeInTheDocument();
+    });
+
+    it('последняя открытая вкладка «Брак» запоминается', async () => {
+      mockApi({
+        '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4] }),
+        '/partner-api/returns/photos?*': () => json([]),
+        '/partner-api/returns?*': () => json(defectPage())
+      });
+      renderApp('/returns/defect');
+      await screen.findByText('Сайлентблок STELLOX');
+      expect(window.localStorage.getItem('partner-office.returns-section')).toBe('defect');
+    });
+  });
+
   describe('«Полка»', () => {
     const shelfRow = (extra = {}) => ({ key: 'fbs:1:12', return_type: 'fbs', id: 12, client_id: '1', name: 'Шрус NAKAYAMA', offer_id: 'NJ8042NY', posting_number: '0104848991-0347-1', qty: 2,
       decision: { outcome: 'shelf', status: 'on_shelf', status_name: 'На полке', warehouse: 'ГОМЕЛЬ — партнёр', onec: { number: 'НФУ1-005072', at: '2026-11-10T10:45:12' }, partner_ack_at: null, ...extra } });
@@ -1221,7 +1286,7 @@ describe('Возвраты', () => {
       const nav = screen.getByRole('navigation', { name: 'Разделы возвратов' });
       expect(within(nav).getAllByRole('link').map(link => [link.textContent?.replace(/\d[\d\s\u00a0]*$/, '').trim(), link.getAttribute('href')])).toEqual([
         ['В пути', '/returns/transit'], ['Ждёт получения', '/returns/waiting'], ['Получено', '/returns/received'], ['Полка', '/returns/shelf'],
-        ['Возврат поставщику', '/returns/supplier'], ['Возврат на склад', '/returns/warehouse']]);
+        ['Возврат поставщику', '/returns/supplier'], ['Возврат на склад', '/returns/warehouse'], ['Брак', '/returns/defect']]);
       expect(within(nav).queryByText(/К отправке/)).not.toBeInTheDocument();
     });
 

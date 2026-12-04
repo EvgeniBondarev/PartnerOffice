@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { joinList, splitList } from '../lib/multi';
 
-export type ReturnsSection = 'waiting' | 'transit' | 'received' | 'shelf' | 'supplier' | 'warehouse';
+export type ReturnsSection = 'waiting' | 'transit' | 'received' | 'shelf' | 'supplier' | 'warehouse' | 'defect';
+export const RETURNS_SECTIONS: ReturnsSection[] = ['waiting', 'transit', 'received', 'shelf', 'supplier', 'warehouse', 'defect'];
 export interface ReturnFilters { pvz: string; supplier: string; status: string; clientId: string; mark: string; review: string; stock: string; dateFrom: string; dateTo: string }
 
 export const NO_FILTERS: ReturnFilters = { pvz: '', supplier: '', status: '', clientId: '', mark: '', review: '', stock: '', dateFrom: '', dateTo: '' };
