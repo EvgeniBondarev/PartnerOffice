@@ -127,12 +127,18 @@ function stepTones(steps: ShipTariffScheduleStep[]): StepTone[] {
   });
 }
 
+/** Срок ступени. У последней Ozon ставит 9999-12-31: срока нет, это «Ещё позже». */
+function stepDeadline(step: ShipTariffScheduleStep): Date | null {
+  const date = parseDate(step.deadlineAt);
+  return date && date.getUTCFullYear() < 9000 ? date : null;
+}
+
 /** Расписание из tariffication_steps как есть: срок, тип и сумма каждой ступени — из Ozon. */
 export function scheduleRows(steps: ShipTariffScheduleStep[] | null | undefined, now: Date = new Date()): ScheduleRow[] {
   if (!steps?.length) return [];
   const tones = stepTones(steps);
   return steps.map((step, index) => {
-    const deadline = parseDate(step.deadlineAt);
+    const deadline = stepDeadline(step);
     return {
       when: deadline ? `до ${formatDateTime(deadline.toISOString(), now)}` : 'Ещё позже',
       amount: describeTariffStep(step),
@@ -145,7 +151,7 @@ export function scheduleRows(steps: ShipTariffScheduleStep[] | null | undefined,
 export function currentStepIndex(steps: ShipTariffScheduleStep[] | null | undefined, now: Date = new Date()): number {
   if (!steps?.length) return -1;
   const index = steps.findIndex((step) => {
-    const deadline = parseDate(step.deadlineAt);
+    const deadline = stepDeadline(step);
     return !deadline || deadline.getTime() > now.getTime();
   });
   return index < 0 ? steps.length - 1 : index;

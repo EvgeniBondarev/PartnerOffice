@@ -15,7 +15,8 @@ const STEPS: ShipTariffScheduleStep[] = [
   { deadlineAt: '2026-12-07T09:00:00Z', type: 'discount', rate: 4, charge: 558, minCharge: null, currency: 'RUB' },
   { deadlineAt: '2026-12-08T09:00:00Z', type: 'no_discount', rate: 0, charge: 0, minCharge: null, currency: 'RUB' },
   { deadlineAt: '2026-12-09T09:00:00Z', type: 'commission', rate: 1, charge: 140, minCharge: 50, currency: 'RUB' },
-  { deadlineAt: null, type: 'commission', rate: 2, charge: 279, minCharge: 100, currency: 'RUB' }
+  // Так Ozon отдаёт последнюю ступень: срок 9999-12-31, то есть «Ещё позже».
+  { deadlineAt: '9999-12-31T23:59:59.9999999Z', type: 'commission', rate: 2, charge: 279, minCharge: 100, currency: 'RUB' }
 ];
 
 describe('Срок отгрузки Ozon', () => {
