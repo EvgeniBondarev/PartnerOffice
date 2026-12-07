@@ -18,6 +18,8 @@ interface OrdersTableProps {
   /** Подгрузка следующей порции: скелетон добавляется внизу. */
   loadingMore?: boolean;
   partner: PartnerProfile | null;
+  /** false — без кнопок «Принят»/«Отгрузить» (раздел «Отправленные»). */
+  statusActions?: boolean;
   busy: { id: number; kind: ActionKind } | null;
   onOpen: (order: OrderListItem) => void;
   /** Открыть просмотр фото товара. */
@@ -174,7 +176,7 @@ function skeletonRows(count: number, showActions: boolean) {
 }
 
 /** Таблица заказов по брендбуку (table.css): шапка, строки с подстрочником, hover и клик по строке открывают карточку. */
-export function OrdersTable({ items, loading, loadingMore = false, partner, busy, onOpen, onImage, onStatus, onPrint, onReturn }: OrdersTableProps) {
+export function OrdersTable({ items, loading, loadingMore = false, partner, statusActions = true, busy, onOpen, onImage, onStatus, onPrint, onReturn }: OrdersTableProps) {
   const [sort, setSort] = useState<{ field: 'shippingDate' | 'processingDate'; desc: boolean }>({ field: 'shippingDate', desc: true });
   const canChangeStatus = hasPermission(partner, 'Assemble');
   const canPrint = hasPermission(partner, 'LabelPrint');
@@ -275,7 +277,7 @@ export function OrdersTable({ items, loading, loadingMore = false, partner, busy
                   </td>
                   {showActions && (
                     <td className={`${TD} ${align('left')} pa-col-actions`} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-                      <OrderRowActions order={order} canChangeStatus={canChangeStatus} canPrint={canPrint} busy={busy?.id === order.id ? busy.kind : null} onStatus={onStatus} onPrint={onPrint} onReturn={onReturn} />
+                      <OrderRowActions order={order} canChangeStatus={canChangeStatus} statusActions={statusActions} canPrint={canPrint} busy={busy?.id === order.id ? busy.kind : null} onStatus={onStatus} onPrint={onPrint} onReturn={onReturn} />
                     </td>
                   )}
                 </tr>

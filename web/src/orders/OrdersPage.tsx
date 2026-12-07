@@ -306,6 +306,7 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
               loading={orders.loading}
               loadingMore={orders.loadingMore}
               partner={partner}
+              statusActions={group !== 'sent'}
               busy={actions.busy}
               onOpen={(order: OrderListItem) => setOpenedId(order.id)}
               onImage={setImage}
@@ -351,6 +352,7 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
         <OrderDrawer
           order={opened}
           partner={partner}
+          statusActions={group !== 'sent'}
           refreshKey={refreshKey}
           busy={actions.busy}
           onClose={() => setOpenedId(null)}

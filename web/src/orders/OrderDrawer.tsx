@@ -18,6 +18,8 @@ interface OrderDrawerProps {
   partner: PartnerProfile | null;
   /** Меняется после действия над заказом: карточка перечитывается, чтобы показать новый статус. */
   refreshKey: number;
+  /** false — без кнопок «Принят»/«Отгрузить» (раздел «Отправленные»). */
+  statusActions?: boolean;
   busy: { id: number; kind: ActionKind } | null;
   onClose: () => void;
   onImage: (image: { url: string; alt: string }) => void;
@@ -38,7 +40,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 const dash = (value: string | null | undefined) => (value && value.trim() ? value : '—');
 
 /** Карточка заказа в боковой панели (drawer.css): всё, что API отдаёт партнёру, и действия над заказом. */
-export function OrderDrawer({ order, partner, refreshKey, busy, onClose, onImage, onStatus, onPrint, onReturn }: OrderDrawerProps) {
+export function OrderDrawer({ order, partner, statusActions = true, refreshKey, busy, onClose, onImage, onStatus, onPrint, onReturn }: OrderDrawerProps) {
   const [details, setDetails] = useState<OrderDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,6 +72,7 @@ export function OrderDrawer({ order, partner, refreshKey, busy, onClose, onImage
         <OrderRowActions
           order={current}
           canChangeStatus={canChangeStatus}
+          statusActions={statusActions}
           canPrint={canPrint}
           busy={busy?.id === current.id ? busy.kind : null}
           size={500}
