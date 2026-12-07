@@ -200,6 +200,19 @@ export interface ShipTariff {
   current: ShipTariffStep | null;
   next: ShipTariffStep | null;
   nextStartsAt: string | null;
+  /** Расписание ступеней из Ozon (tariffication_steps) по порядку. Пусто — Ozon его не отдал. */
+  steps?: ShipTariffScheduleStep[] | null;
+}
+
+/** Ступень расписания тарифа отгрузки: действует до deadlineAt (UTC); у последней срока может не быть. */
+export interface ShipTariffScheduleStep {
+  deadlineAt: string | null;
+  /** discount — скидка, no_discount — без скидки, commission — наценка (штраф). */
+  type: string | null;
+  rate: number | null;
+  charge: number | null;
+  minCharge: number | null;
+  currency: string | null;
 }
 
 export const getShipTariff = (id: number, signal?: AbortSignal) => request<ShipTariff>(`${base}/${id}/ozon/tariff`, { signal });

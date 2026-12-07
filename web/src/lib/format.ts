@@ -90,25 +90,6 @@ export function awaitsShipment(ozonStatus: string | null | undefined): boolean {
   return !!ozonStatus && NOT_SHIPPED.includes(ozonStatus.trim().toLowerCase());
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Ступеней тарифа отгрузки у Ozon четыре: до срока, сутки после, двое суток после и «ещё позже». */
-export const SHIP_STAGES = 4;
-
-/** Текущая ступень тарифа: 0 — до срока отгрузки, дальше по суткам после срока, не больше 3. */
-export function shipStage(deadline: string | null | undefined, now: Date = new Date()): number {
-  const date = parseDate(deadline);
-  if (!date || now.getTime() < date.getTime()) return 0;
-  return Math.min(SHIP_STAGES - 1, 1 + Math.floor((now.getTime() - date.getTime()) / DAY_MS));
-}
-
-/** Граница ступени: срок отгрузки плюс столько суток. Последняя ступень границы не имеет. */
-export function shipStageEnd(deadline: string | null | undefined, stage: number): Date | null {
-  const date = parseDate(deadline);
-  if (!date || stage >= SHIP_STAGES - 1) return null;
-  return new Date(date.getTime() + stage * DAY_MS);
-}
-
 function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
