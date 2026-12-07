@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { PartnerProfile } from '../api/auth';
 import { ApiError } from '../api/client';
 import { getOrder, type OrderDetails, type OrderListItem } from '../api/orders';
-import { formatDateTime, formatMoney, formatQuantity, isOverdue, orderStatusBadgeKind } from '../lib/format';
+import { formatDateTime, formatMoney, formatQuantity, isOverdue, orderDate, orderStatusBadgeKind } from '../lib/format';
 import { hasPermission } from '../lib/permissions';
 import { Badge } from '../ui/Badge';
 import { CopyValue } from '../ui/CopyValue';
@@ -10,6 +10,7 @@ import { Informer } from '../ui/Informer';
 import { Overlay } from '../ui/Overlay';
 import { Skeleton } from '../ui/Skeleton';
 import { OrderRowActions, type ActionKind } from './OrderRowActions';
+import { ShipDeadline } from './ShipDeadline';
 import { ProductImage, ShelfStock } from './OrdersTable';
 
 interface OrderDrawerProps {
@@ -55,7 +56,7 @@ export function OrderDrawer({ order, partner, refreshKey, busy, onClose, onImage
 
   // Пока карточка грузится, показываем то, что уже есть в строке списка.
   const current = details?.order ?? order;
-  const overdue = isOverdue(current.shippingDate, current.ozonStatus);
+  const overdue = isOverdue(orderDate(current.shippingDate, current.marketplace), current.ozonStatus);
   const canChangeStatus = hasPermission(partner, 'Assemble');
   const canPrint = hasPermission(partner, 'LabelPrint');
 
@@ -115,8 +116,8 @@ export function OrderDrawer({ order, partner, refreshKey, busy, onClose, onImage
           <Row label="Статус Ozon">{dash(current.ozonStatus)}</Row>
           <Row label="Маркетплейс">{dash(current.marketplace)}</Row>
           <Row label="Город доставки">{dash(details?.deliveryCity)}</Row>
-          <Row label="Принят">{formatDateTime(current.processingDate)}</Row>
-          <Row label="Отгрузить до">{formatDateTime(current.shippingDate)}</Row>
+          <Row label="Принят">{formatDateTime(orderDate(current.processingDate, current.marketplace))}</Row>
+          <Row label="Отгрузить до">{formatDateTime(orderDate(current.shippingDate, current.marketplace))}<ShipDeadline order={current} /></Row>
           <Row label="Статус изменён">{formatDateTime(details?.lastStatusChangeDate)}</Row>
           <Row label="Этикетка">{current.hasLabel ? 'Готова' : 'Ещё не получена'}</Row>
           {details?.comment && <Row label="Комментарий">{details.comment}</Row>}

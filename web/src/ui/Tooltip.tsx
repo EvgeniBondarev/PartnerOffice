@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 
 interface TooltipProps {
+  /** Текст подсказки; он же подпись для скринридера, если не задан label. */
   text: string;
+  /** Разметка вместо текста (например, шкала тарифа). text остаётся подписью для скринридера. */
+  content?: ReactNode;
+  /** Вызывается при каждом открытии: подсказка может догрузить данные. */
+  onOpen?: () => void;
+  width?: number;
   children: ReactNode;
 }
 
@@ -10,7 +16,7 @@ interface TooltipProps {
  * Подсказка рендерится в body, а не в ячейке таблицы: прокручиваемый контейнер
  * не обрезает её. Позиция ограничивается границами окна.
  */
-export function Tooltip({ text, children }: TooltipProps) {
+export function Tooltip({ text, content, onOpen, width: maxWidth = 272, children }: TooltipProps) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState({ left: 12, top: 12, placement: 'top' as 'top' | 'bottom' });
@@ -18,16 +24,17 @@ export function Tooltip({ text, children }: TooltipProps) {
   const updatePosition = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = Math.min(272, window.innerWidth - 24);
+    const width = Math.min(maxWidth, window.innerWidth - 24);
     const left = Math.min(Math.max(12, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - 12);
     // У верхнего края выводим вниз, в остальных случаях — вверх, как в брендбуке.
     const placement = rect.top < 96 ? 'bottom' : 'top';
     setPosition({ left, top: placement === 'top' ? rect.top - 8 : rect.bottom + 8, placement });
-  }, []);
+  }, [maxWidth]);
 
   const show = () => {
     updatePosition();
     setOpen(true);
+    onOpen?.();
   };
 
   useEffect(() => {
@@ -52,9 +59,9 @@ export function Tooltip({ text, children }: TooltipProps) {
           <span
             className={`pa-floating-tooltip po-tooltip__tooltip po-tooltip__size-400 pa-floating-tooltip--${position.placement}`}
             role="tooltip"
-            style={{ left: position.left, top: position.top, width: Math.min(272, window.innerWidth - 24) }}
+            style={{ left: position.left, top: position.top, width: Math.min(maxWidth, window.innerWidth - 24) }}
           >
-            <span className="tippy-box" data-theme="primary"><span className="tippy-content">{text}</span></span>
+            <span className="tippy-box" data-theme="primary"><span className="tippy-content">{content ?? text}</span></span>
           </span>,
           document.body
         )}

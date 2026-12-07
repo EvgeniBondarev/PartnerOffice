@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { OrderListItem } from '../api/orders';
-import { formatDateTime, formatDateTimeShort, formatMoney, formatQuantity, isOverdue, orderStatusBadgeKind } from '../lib/format';
+import { formatDateTime, formatDateTimeShort, formatMoney, formatQuantity, orderDate, orderStatusBadgeKind } from '../lib/format';
 import { hasPermission } from '../lib/permissions';
 import type { PartnerProfile } from '../api/auth';
 import { Badge } from '../ui/Badge';
@@ -9,6 +9,7 @@ import { Icon } from '../ui/Icon';
 import { Skeleton } from '../ui/Skeleton';
 import { ozonImage } from '../lib/images';
 import { OrderRowActions, type ActionKind } from './OrderRowActions';
+import { ShipDeadline } from './ShipDeadline';
 
 interface OrdersTableProps {
   items: OrderListItem[];
@@ -146,15 +147,11 @@ function Status({ order }: { order: OrderListItem }) {
 }
 
 function ShipBy({ order }: { order: OrderListItem }) {
-  const overdue = isOverdue(order.shippingDate, order.ozonStatus);
   return (
     <>
-      <div>{formatDateTime(order.shippingDate)}</div>
-      {overdue ? (
-        <div className="pa-sub pa-tone pa-tone--negative">Просрочено</div>
-      ) : (
-        <div className="pa-sub">Принят: {formatDateTimeShort(order.processingDate)}</div>
-      )}
+      <div>{formatDateTime(orderDate(order.shippingDate, order.marketplace))}</div>
+      <ShipDeadline order={order} />
+      <div className="pa-sub">Принят: {formatDateTimeShort(orderDate(order.processingDate, order.marketplace))}</div>
     </>
   );
 }
@@ -183,8 +180,8 @@ export function OrdersTable({ items, loading, loadingMore = false, partner, busy
   const canPrint = hasPermission(partner, 'LabelPrint');
   const showActions = canChangeStatus || canPrint || items.some(item => item.canReturnToShelf);
   const sortedItems = useMemo(() => [...items].sort((a, b) => {
-    const left = new Date(a[sort.field] ?? 0).getTime();
-    const right = new Date(b[sort.field] ?? 0).getTime();
+    const left = new Date(orderDate(a[sort.field], a.marketplace) ?? 0).getTime();
+    const right = new Date(orderDate(b[sort.field], b.marketplace) ?? 0).getTime();
     return sort.desc ? right - left : left - right;
   }), [items, sort]);
   const toggleSort = (field: 'shippingDate' | 'processingDate') =>

@@ -808,3 +808,25 @@ button.pa-subchip--active:not(:disabled) { cursor: pointer; }
 .pa-giveout-copy:hover, .pa-giveout-copy:focus-visible { opacity: 1; }
 .pa-giveout-copy--done, .pa-giveout-copy--done:hover { color: var(--ozi-graphic-success-primary); opacity: 1; }
 .pa-giveout-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Срок отгрузки Ozon: «сегодня до 12:00», шкала ступеней тарифа и расписание по наведению. */
+.pa-ship-deadline { margin-top: 2px; }
+.pa-ship-deadline .pa-action-hint { align-items: flex-start; color: inherit; display: inline-flex; flex-direction: column; gap: 4px; height: auto; width: auto; }
+.pa-ship-deadline__label { margin-top: 0; white-space: nowrap; }
+.pa-ship-bar { display: inline-flex; gap: 2px; }
+.pa-ship-bar__step { background: var(--ozi-graphic-tertiary-transparent); border-radius: 2px; height: 4px; opacity: .45; width: 20px; }
+.pa-ship-bar__step--success { background: var(--ozi-graphic-success-primary); opacity: 1; }
+.pa-ship-bar__step--neutral { background: var(--ozi-graphic-secondary-transparent); opacity: 1; }
+.pa-ship-bar__step--warning { background: var(--ozi-graphic-warning-primary); opacity: 1; }
+.pa-ship-bar__step--negative { background: var(--ozi-graphic-negative-primary); opacity: 1; }
+.pa-ship-tariff { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; text-align: left; white-space: normal; }
+.pa-ship-tariff__title { font-weight: 600; }
+.pa-ship-tariff__row { align-items: baseline; display: grid; gap: 8px; grid-template-columns: 8px 1fr; }
+.pa-ship-tariff__row > span:last-child { display: flex; flex-direction: column; }
+.pa-ship-tariff__row--current .pa-ship-tariff__when { font-weight: 600; }
+.pa-ship-tariff__dot { border-radius: 50%; height: 8px; transform: translateY(-1px); width: 8px; }
+.pa-ship-tariff__dot--success { background: var(--ozi-static-graphic-success-primary-on-dark); }
+.pa-ship-tariff__dot--neutral { background: var(--ozi-static-graphic-neutral-on-dark); }
+.pa-ship-tariff__dot--warning { background: var(--ozi-static-text-warning-on-dark); }
+.pa-ship-tariff__dot--negative { background: var(--ozi-static-graphic-negative-primary-on-dark); }
+.pa-ship-tariff__amount, .pa-ship-tariff__note { color: var(--ozi-static-text-secondary-on-dark-transparent); }

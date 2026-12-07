@@ -186,6 +186,24 @@ export const getOrderSuggestions = (query: string, signal?: AbortSignal, group?:
 
 export const getOrder = (id: number, signal?: AbortSignal) => request<OrderDetails>(`${base}/${id}`, { signal });
 
+/** Ступень тарифа отгрузки Ozon: тип (discount / surcharge), процент и сумма. */
+export interface ShipTariffStep {
+  type: string | null;
+  rate: number | null;
+  charge: number | null;
+  currency: string | null;
+}
+
+/** Тариф отгрузки Ozon: срок отгрузки, текущая ступень и следующая с временем начала. Время — UTC с зоной. */
+export interface ShipTariff {
+  shipmentDate: string | null;
+  current: ShipTariffStep | null;
+  next: ShipTariffStep | null;
+  nextStartsAt: string | null;
+}
+
+export const getShipTariff = (id: number, signal?: AbortSignal) => request<ShipTariff>(`${base}/${id}/ozon/tariff`, { signal });
+
 export const getRequirements = (id: number) => request<ShipRequirements>(`${base}/${id}/ozon/requirements`);
 
 export const getCountries = (id: number, search?: string) =>

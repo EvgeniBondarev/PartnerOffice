@@ -71,13 +71,63 @@ export function formatRange(from: string | null | undefined, to: string | null |
   return '';
 }
 
+/**
+ * Даты заказов Ozon (принят, отгрузить до) Studio2 хранит в UTC, как их отдаёт Ozon API, и сервер
+ * отдаёт их без зоны. Без поправки «до 12:00 МСК» показывается как «09:00» и просрочка наступает на 3 часа раньше.
+ * Даты других маркетплейсов оставляем местными.
+ */
+export function orderDate(value: string | null | undefined, marketplace: string | null | undefined): string | null {
+  if (!value) return null;
+  if (marketplace?.trim().toUpperCase() !== 'OZON' || /(Z|[+-]\d\d:?\d\d)$/i.test(value)) return value;
+  return `${value.replace(' ', 'T')}Z`;
+}
+
 /** Статусы Ozon, в которых заказ ещё не собран и не отгружен: по ним считается просрочка. */
 const NOT_SHIPPED = ['ожидает сборки', 'ожидает упаковки', 'ожидает отгрузки', 'ожидает комплектации', 'ожидает регистрации'];
+
+/** Заказ ещё ждёт отгрузки в Ozon: для него показываем срок и тариф отгрузки. */
+export function awaitsShipment(ozonStatus: string | null | undefined): boolean {
+  return !!ozonStatus && NOT_SHIPPED.includes(ozonStatus.trim().toLowerCase());
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Ступеней тарифа отгрузки у Ozon четыре: до срока, сутки после, двое суток после и «ещё позже». */
+export const SHIP_STAGES = 4;
+
+/** Текущая ступень тарифа: 0 — до срока отгрузки, дальше по суткам после срока, не больше 3. */
+export function shipStage(deadline: string | null | undefined, now: Date = new Date()): number {
+  const date = parseDate(deadline);
+  if (!date || now.getTime() < date.getTime()) return 0;
+  return Math.min(SHIP_STAGES - 1, 1 + Math.floor((now.getTime() - date.getTime()) / DAY_MS));
+}
+
+/** Граница ступени: срок отгрузки плюс столько суток. Последняя ступень границы не имеет. */
+export function shipStageEnd(deadline: string | null | undefined, stage: number): Date | null {
+  const date = parseDate(deadline);
+  if (!date || stage >= SHIP_STAGES - 1) return null;
+  return new Date(date.getTime() + stage * DAY_MS);
+}
+
+function sameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/** «сегодня до 12:00», «завтра до 12:00» или «до 9 декабря, 12:00», как в кабинете Ozon. */
+export function shipDeadlineLabel(deadline: string | Date | null | undefined, now: Date = new Date()): string {
+  const date = deadline instanceof Date ? deadline : parseDate(deadline);
+  if (!date) return '—';
+  const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  if (sameDay(date, now)) return `сегодня до ${time}`;
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  if (sameDay(date, tomorrow)) return `завтра до ${time}`;
+  return `до ${formatDateTime(date.toISOString(), now)}`;
+}
 
 export function isOverdue(shippingDate: string | null | undefined, ozonStatus: string | null | undefined, now: Date = new Date()): boolean {
   const date = parseDate(shippingDate);
   if (!date || !ozonStatus) return false;
-  return date.getTime() < now.getTime() && NOT_SHIPPED.includes(ozonStatus.trim().toLowerCase());
+  return date.getTime() < now.getTime() && awaitsShipment(ozonStatus);
 }
 
 export type Tone = 'negative' | 'success' | 'warning' | 'neutral';
