@@ -38,12 +38,32 @@ export function describeTariffStep(step: ShipTariffStep | null | undefined): str
   return charge < 0 ? `Штраф ${amount}` : `Скидка ${amount}`;
 }
 
-/** Суммы ступеней из ответа Ozon: он отдаёт текущую и следующую, остальные остаются без суммы. */
-function stageAmounts(tariff: ShipTariff | null, stage: number): Array<string | null> {
-  const amounts: Array<string | null> = Array.from({ length: SHIP_STAGES }, () => null);
+/**
+ * Наценка Ozon за отгрузку позже срока, доля от суммы отправления: на третьей ступени 1 %, на четвёртой 2 %.
+ * Ozon по API отдаёт суммы только текущей и следующей ступени, остальные считаем по этим ставкам
+ * (у 59629388-0406-1 на 13 962 ₽ кабинет Ozon показывает «Штраф 140 ₽» и «Штраф 279 ₽»).
+ */
+export const SHIP_PENALTY_RATES: ReadonlyArray<number | null> = [null, null, 0.01, 0.02];
+
+export interface StageAmount {
+  text: string;
+  /** Сумма посчитана по ставкам, а не получена из Ozon. */
+  estimated: boolean;
+}
+
+/** Суммы ступеней: из ответа Ozon (текущая и следующая), остальные штрафы — по ставкам от суммы отправления. */
+export function stageAmounts(tariff: ShipTariff | null, stage: number, postingPrice: number | null, currency: string | null = null): Array<StageAmount | null> {
+  const amounts: Array<StageAmount | null> = Array.from({ length: SHIP_STAGES }, (_, index) => {
+    if (index === 1) return { text: 'Без скидки', estimated: false };
+    const rate = SHIP_PENALTY_RATES[index];
+    if (!rate || !postingPrice || postingPrice <= 0) return null;
+    return { text: `Штраф ${money(Math.round(postingPrice * rate), currency)}`, estimated: true };
+  });
   if (!tariff) return amounts;
-  amounts[stage] = describeTariffStep(tariff.current);
-  if (stage + 1 < SHIP_STAGES) amounts[stage + 1] = describeTariffStep(tariff.next);
+  const current = describeTariffStep(tariff.current);
+  if (current) amounts[stage] = { text: current, estimated: false };
+  const next = stage + 1 < SHIP_STAGES ? describeTariffStep(tariff.next) : null;
+  if (next) amounts[stage + 1] = { text: next, estimated: false };
   return amounts;
 }
 
@@ -86,8 +106,9 @@ export function ShipStageBar({ stage }: { stage: number }) {
   );
 }
 
-function TariffSchedule({ deadline, stage, tariff, error, loading }: { deadline: string; stage: number; tariff: ShipTariff | null; error?: string; loading: boolean }) {
-  const amounts = stageAmounts(tariff, stage);
+function TariffSchedule({ deadline, stage, tariff, error, loading, fallbackPrice }: { deadline: string; stage: number; tariff: ShipTariff | null; error?: string; loading: boolean; fallbackPrice: number | null }) {
+  const amounts = stageAmounts(tariff, stage, tariff?.postingPrice ?? fallbackPrice, tariff?.postingCurrency ?? null);
+  const estimated = amounts.some((amount) => amount?.estimated);
   return (
     <span className="pa-ship-tariff">
       <span className="pa-ship-tariff__title">При отгрузке заказа</span>
@@ -98,11 +119,12 @@ function TariffSchedule({ deadline, stage, tariff, error, loading }: { deadline:
             <span className={`pa-ship-tariff__dot pa-ship-tariff__dot--${STAGE_TONES[index]}`} />
             <span>
               <span className="pa-ship-tariff__when">{end ? `до ${formatDateTime(end.toISOString())}` : 'Ещё позже'}</span>
-              {amounts[index] && <span className="pa-ship-tariff__amount">{amounts[index]}</span>}
+              {amounts[index] && <span className="pa-ship-tariff__amount">{amounts[index]!.text}</span>}
             </span>
           </span>
         );
       })}
+      {estimated && <span className="pa-ship-tariff__note">Штраф — 1 % и 2 % от суммы отправления по правилам Ozon.</span>}
       {loading && !tariff && <span className="pa-ship-tariff__note">Загружаем тариф из Ozon…</span>}
       {error && <span className="pa-ship-tariff__note">{error}</span>}
     </span>
@@ -126,7 +148,7 @@ export function ShipDeadline({ order, now = new Date() }: { order: OrderListItem
     <div className="pa-ship-deadline" onClick={(event) => event.stopPropagation()}>
       <Tooltip
         text={`Срок отгрузки: ${label}. Ступени тарифа отгрузки`}
-        content={<TariffSchedule deadline={deadline} stage={stage} tariff={tariff} error={error} loading={loading} />}
+        content={<TariffSchedule deadline={deadline} stage={stage} tariff={tariff} error={error} loading={loading} fallbackPrice={order.price !== null ? order.price * (order.quantity ?? 1) : null} />}
         onOpen={load}
         width={260}
       >

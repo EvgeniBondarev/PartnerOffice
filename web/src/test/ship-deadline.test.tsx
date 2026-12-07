@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isOverdue, orderDate, shipDeadlineLabel, shipStage, shipStageEnd } from '../lib/format';
 import { clearOrdersCache } from '../orders/ordersCache';
-import { clearShipTariffCache, describeTariffStep } from '../orders/ShipDeadline';
+import { clearShipTariffCache, describeTariffStep, stageAmounts } from '../orders/ShipDeadline';
 import { json, order, ordersApi, PARTNER_FULL, renderApp } from './helpers';
 
 const hm = (date: Date) => date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -44,6 +44,35 @@ describe('Срок отгрузки Ozon', () => {
     expect(describe({ type: 'surcharge', rate: 3, charge: 140, currency: 'RUB' })).toBe('Штраф 140 ₽');
     expect(describe({ type: '', rate: 0, charge: 0, currency: 'RUB' })).toBe('Без скидки');
     expect(describe(null)).toBeNull();
+  });
+});
+
+describe('Штрафы ступеней', () => {
+  const text = (amounts: ReturnType<typeof stageAmounts>) => amounts.map((amount) => amount?.text.replace(/\u00a0/g, ' ') ?? null);
+
+  it('59629388-0406-1 на 13 962 ₽: скидка из Ozon, штрафы 140 ₽ и 279 ₽ по ставкам 1 % и 2 %', () => {
+    const tariff = {
+      shipmentDate: '2026-12-07T09:00:00Z',
+      current: { type: 'discount', rate: 0, charge: 558, currency: 'RUB' },
+      next: { type: 'no_discount', rate: 0, charge: null, currency: 'RUB' },
+      nextStartsAt: '2026-12-07T09:00:01Z',
+      postingPrice: 13962,
+      postingCurrency: 'RUB'
+    };
+    const amounts = stageAmounts(tariff, 0, 13962, 'RUB');
+    expect(text(amounts)).toEqual(['Скидка 558 ₽', 'Без скидки', 'Штраф 140 ₽', 'Штраф 279 ₽']);
+    expect(amounts.map((amount) => amount?.estimated)).toEqual([false, false, true, true]);
+  });
+
+  it('сумма из Ozon важнее оценки, без цены штрафов нет', () => {
+    const tariff = {
+      shipmentDate: null,
+      current: { type: 'surcharge', rate: 0, charge: 150, currency: 'RUB' },
+      next: { type: 'surcharge', rate: 0, charge: 300, currency: 'RUB' },
+      nextStartsAt: '2026-12-09T09:00:00Z'
+    };
+    expect(text(stageAmounts(tariff, 2, 13962))).toEqual([null, 'Без скидки', 'Штраф 150 ₽', 'Штраф 300 ₽']);
+    expect(text(stageAmounts(null, 0, null))).toEqual([null, 'Без скидки', null, null]);
   });
 });
 

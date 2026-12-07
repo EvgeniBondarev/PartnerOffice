@@ -200,6 +200,9 @@ export interface ShipTariff {
   current: ShipTariffStep | null;
   next: ShipTariffStep | null;
   nextStartsAt: string | null;
+  /** Сумма отправления в Ozon (цена × количество): от неё считаются штрафы ступеней, которых нет в ответе. */
+  postingPrice?: number | null;
+  postingCurrency?: string | null;
 }
 
 export const getShipTariff = (id: number, signal?: AbortSignal) => request<ShipTariff>(`${base}/${id}/ozon/tariff`, { signal });
