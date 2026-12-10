@@ -844,11 +844,11 @@ button.pa-subchip--active:not(:disabled) { cursor: pointer; }
 
 /* ---------- Начисления (/accruals): итоги периода, плитки дней, таблица позиций ---------- */
 .pa-accruals__tab { font: inherit; }
-.pa-accruals__summary { margin-bottom: 16px; }
+/* Страница той же высоты, что «Заказы» (pa-orders): итоги не тянутся, таблица прокручивается в остатке. */
+.pa-accruals__summary { flex: none; margin-bottom: 16px; }
 .pa-accruals__total { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
 .pa-accruals__total-text { font-size: 17px; line-height: 24px; }
 .pa-accruals__total-amount { font: 600 24px/32px var(--global-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pa-accruals__formula { font-size: 13px; line-height: 16px; margin: 4px 0 0; }
 .pa-accruals__days { display: flex; gap: 8px; list-style: none; margin: 16px 0 0; overflow-x: auto; padding: 0 0 4px; }
 .pa-accruals__day {
   background: var(--ozi-bg-secondary-transparent); border: 1px solid transparent; border-radius: 12px; color: var(--ozi-text-primary-transparent);

@@ -97,7 +97,7 @@ describe('Раздел «Начисления»', () => {
     renderApp('/accruals');
 
     expect(await screen.findByText('+2 577,90 ₽', { normalizer: (t) => t.replace(/\s/g, ' ') })).toHaveClass('pa-tone--success');
-    expect(screen.getByText(/5 % до 5 000 ₽/)).toBeInTheDocument();
+    expect(screen.queryByText(/Формула:/)).not.toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Начислено по дням' }).querySelectorAll('li')).toHaveLength(2);
 
     const table = await screen.findByRole('region', { name: 'Таблица начислений' });
