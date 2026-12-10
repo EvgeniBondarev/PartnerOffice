@@ -879,7 +879,12 @@ button.pa-subchip--active:not(:disabled) { cursor: pointer; }
 .pa-auth__divider { align-items: center; color: var(--ozi-text-secondary-transparent); display: flex; gap: 12px; }
 .pa-auth__divider::before, .pa-auth__divider::after { border-top: 1px solid var(--ozi-graphic-quaternary-transparent); content: ''; flex: 1; }
 .pa-auth__studio2 { text-align: center; text-decoration: none; }
-.pa-auth__staffHint { color: var(--ozi-text-secondary-transparent); text-align: center; }
+/* Знак Studio2 на кнопке входа: маска, цвет берётся из текста кнопки. */
+.pa-auth__studio2Mark {
+  background-color: currentColor; display: inline-block; flex: none; height: 24px; width: 24px;
+  -webkit-mask: url('/brand/studio2-mark-64.png') center / contain no-repeat;
+  mask: url('/brand/studio2-mark-64.png') center / contain no-repeat;
+}
 
 /* Переключатель партнёров администратора Studio2 (шапка). */
 .pa-switcher { margin-right: 16px; position: relative; }
