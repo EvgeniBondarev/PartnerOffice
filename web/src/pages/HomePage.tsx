@@ -4,6 +4,7 @@ import { hasPermission } from '../lib/permissions';
 import { lastOrderSectionPath } from '../orders/orderSection';
 import ordersIllustration from '../assets/illustrations/hub-orders.webp';
 import returnsIllustration from '../assets/illustrations/hub-returns.webp';
+import accrualsIllustration from '../assets/illustrations/hub-accruals.webp';
 
 export function HomePage() {
   const { partner } = useAuth();
@@ -22,6 +23,10 @@ export function HomePage() {
             <span className="po-tile__art"><img src={returnsIllustration} alt="" width={104} height={100} decoding="async" /></span>
           </Link>
         )}
+        <Link className="po-tile pa-home__tile" to="/accruals">
+          <span className="po-tile__title">Начисления</span>
+          <span className="po-tile__art"><img src={accrualsIllustration} alt="" width={104} height={100} decoding="async" /></span>
+        </Link>
       </div>
     </div>
   );
