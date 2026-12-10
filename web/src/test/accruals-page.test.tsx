@@ -77,6 +77,13 @@ describe('Раздел «Начисления»', () => {
     expect(link.querySelector('use')?.getAttribute('href')).toMatch(/#nav-accruals$/);
   });
 
+  it('плитка «Начисления» на главной ведёт в раздел', async () => {
+    api();
+    renderApp('/');
+    const tiles = await screen.findByLabelText('Разделы кабинета', { selector: '.po-tiles' });
+    expect(within(tiles).getByRole('link', { name: 'Начисления' })).toHaveAttribute('href', '/accruals');
+  });
+
   it('нажатие на сумму в шапке открывает раздел', async () => {
     api();
     renderApp('/');
