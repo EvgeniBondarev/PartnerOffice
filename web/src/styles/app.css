@@ -146,8 +146,10 @@ body { background: var(--ozi-layer-floor1); }
 .pa-usermenu__name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Начислено за месяц: в шапке перед разделителем и пользователем (брендбук, раздел 5). Подпись 13/16 вторичным,
    сумма 15/24 полужирным, как имя пользователя; число с неразрывными пробелами не переносится. */
-.pa-action-hint:has(> .pa-header-accruals) { color: inherit; cursor: default; display: inline-flex; height: auto; width: auto; }
-.pa-header-accruals { align-items: baseline; display: inline-flex; gap: 6px; white-space: nowrap; }
+.pa-action-hint:has(> .pa-header-accruals) { color: inherit; cursor: pointer; display: inline-flex; height: auto; width: auto; }
+.pa-header-accruals { align-items: baseline; border-radius: 8px; display: inline-flex; gap: 6px; margin: 0 -8px; padding: 4px 8px; text-decoration: none; white-space: nowrap; }
+.pa-header-accruals:hover { background: var(--ozi-bg-secondary-transparent); }
+.pa-header-accruals:focus-visible { outline: 2px solid var(--action-400); outline-offset: 0; }
 .pa-header-accruals__label { color: var(--ozi-text-secondary-transparent); font-size: 13px; line-height: 16px; }
 .pa-header-accruals__amount { color: var(--ozi-text-primary-transparent); font: 600 15px/24px var(--global-font); font-variant-numeric: tabular-nums; }
 .pa-header-accruals__tip { display: flex; flex-direction: column; gap: 2px; white-space: normal; }
@@ -839,3 +841,33 @@ button.pa-subchip--active:not(:disabled) { cursor: pointer; }
 .pa-ship-tariff__dot--warning { background: var(--ozi-static-text-warning-on-dark); }
 .pa-ship-tariff__dot--negative { background: var(--ozi-static-graphic-negative-primary-on-dark); }
 .pa-ship-tariff__amount, .pa-ship-tariff__note { color: var(--ozi-static-text-secondary-on-dark-transparent); }
+
+/* ---------- Начисления (/accruals): итоги периода, плитки дней, таблица позиций ---------- */
+.pa-accruals__tab { font: inherit; }
+.pa-accruals__summary { margin-bottom: 16px; }
+.pa-accruals__total { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+.pa-accruals__total-text { font-size: 17px; line-height: 24px; }
+.pa-accruals__total-amount { font: 600 24px/32px var(--global-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pa-accruals__formula { font-size: 13px; line-height: 16px; margin: 4px 0 0; }
+.pa-accruals__days { display: flex; gap: 8px; list-style: none; margin: 16px 0 0; overflow-x: auto; padding: 0 0 4px; }
+.pa-accruals__day {
+  background: var(--ozi-bg-secondary-transparent); border: 1px solid transparent; border-radius: 12px; color: var(--ozi-text-primary-transparent);
+  cursor: pointer; display: grid; font: inherit; gap: 2px; min-width: 132px; padding: 8px 12px; text-align: left;
+}
+.pa-accruals__day:hover { border-color: var(--ozi-graphic-quaternary-transparent); }
+.pa-accruals__day[aria-pressed="true"] { background: var(--ozi-bg-primary); border-color: var(--action-400); }
+.pa-accruals__day:focus-visible { outline: 2px solid var(--action-400); outline-offset: 2px; }
+.pa-accruals__day-date { color: var(--ozi-text-secondary-transparent); font-size: 13px; line-height: 16px; text-transform: capitalize; }
+.pa-accruals__day-amount { font: 600 15px/20px var(--global-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pa-accruals__day-count { font-size: 13px; line-height: 16px; }
+.pa-list .pa-table .pa-accruals-table { min-width: 1200px !important; }
+.pa-list .pa-table .pa-accruals-table th.pa-col-status { width: 180px; }
+.pa-list .pa-table .pa-accruals-table th.pa-col-warehouse { width: 130px; }
+.pa-list .pa-table .pa-accruals-table th.pa-col-date { width: 150px; }
+.pa-list .pa-table .pa-accruals-table th.pa-col-accrual { width: 210px; }
+.pa-accrual-amount { font: 600 15px/24px var(--global-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pa-accrual-explain { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+@media (max-width: 1279px) {
+  .pa-list .pa-table .pa-accruals-table { min-width: 960px !important; }
+  .pa-list .pa-table .pa-accruals-table th.pa-col-accrual { width: 170px; }
+}

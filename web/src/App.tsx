@@ -5,6 +5,7 @@ import { LoginPage } from './pages/LoginPage';
 import { OrdersPage } from './orders/OrdersPage';
 import { ReturnsPage } from './returns/ReturnsPage';
 import { HomePage } from './pages/HomePage';
+import { AccrualsPage } from './accruals/AccrualsPage';
 import { RETURNS_SECTIONS, type ReturnsSection } from './returns/useReturnsQuery';
 
 const RETURNS_SECTION_KEY = 'partner-office.returns-section';
@@ -43,6 +44,7 @@ export function App() {
           <Route path="/returns/warehouse" element={<ReturnsPage key="warehouse" section="warehouse" />} />
           <Route path="/returns/defect" element={<ReturnsPage key="defect" section="defect" />} />
           <Route path="/returns/outbound" element={<OutboundRedirect />} />
+          <Route path="/accruals" element={<AccrualsPage />} />
           <Route path="/" element={<HomePage />} />
         </Route>
       </Route>

@@ -115,7 +115,7 @@ export function ProductImage({ url, alt, size = 48, onOpen }: { url: string | nu
   );
 }
 
-function ozonStatusBadgeStyle(color: string | null | undefined): CSSProperties | undefined {
+export function ozonStatusBadgeStyle(color: string | null | undefined): CSSProperties | undefined {
   const trimmed = color?.trim();
   if (!trimmed) return undefined;
   const hex = /^#[\da-f]{6}$/i.test(trimmed)
