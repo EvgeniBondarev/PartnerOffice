@@ -49,6 +49,8 @@ describe('Начисления в шапке', () => {
     expect(tip).toHaveTextContent('35 заказов');
     expect(tip).toHaveTextContent(`Вчера: 873,05${NBSP}₽ · 13 заказов`);
     expect(tip).toHaveTextContent(`Всего: 10${NBSP}500,00${NBSP}₽`);
+    // Все три суммы в подсказке выделены зелёным.
+    expect(tip.querySelectorAll('.pa-header-accruals__tip-amount')).toHaveLength(3);
   });
 
   it('нулевой месяц при включённых начислениях показывает 0,00 ₽', async () => {

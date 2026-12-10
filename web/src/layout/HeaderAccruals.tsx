@@ -76,12 +76,12 @@ export function HeaderAccruals() {
     <span className="pa-header-accruals__tip">
       <span className="pa-header-accruals__tip-title">Начислено за {month}</span>
       <span>
-        {formatMoney(summary.month.amount)} · {orders(summary.month.count)}
+        <span className="pa-header-accruals__tip-amount">{formatMoney(summary.month.amount)}</span> · {orders(summary.month.count)}
       </span>
       <span>
-        Вчера: {formatMoney(summary.yesterday.amount)} · {orders(summary.yesterday.count)}
+        Вчера: <span className="pa-header-accruals__tip-amount">{formatMoney(summary.yesterday.amount)}</span> · {orders(summary.yesterday.count)}
       </span>
-      <span>Всего: {formatMoney(summary.total.amount)}</span>
+      <span>Всего: <span className="pa-header-accruals__tip-amount">{formatMoney(summary.total.amount)}</span></span>
       {!summary.enabled && <span>Новые начисления приостановлены</span>}
     </span>
   );

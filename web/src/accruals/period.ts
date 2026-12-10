@@ -1,14 +1,34 @@
 import { fromIsoDate, toIsoDate } from '../lib/format';
 
 /**
- * Период раздела «Начисления» в адресе: ?from=yyyy-MM-dd&to=yyyy-MM-dd&search=…
+ * Период и фильтры раздела «Начисления» в адресе: ?from=yyyy-MM-dd&to=yyyy-MM-dd&search=…&status=…&client=…
  * Без периода — текущий месяц (так же считает сервер). Быстрые периоды — вкладки над таблицей.
+ * Фильтры — названия, параметр повторяется: в названиях бывают запятые.
  */
 export interface AccrualFilters {
   from: string;
   to: string;
   search: string;
+  statuses: string[];
+  clients: string[];
+  warehouses: string[];
+  suppliers: string[];
 }
+
+export type ListFilterKey = 'statuses' | 'clients' | 'warehouses' | 'suppliers';
+
+/** Поле состояния и имя параметра в адресе и API. */
+export const LIST_FILTERS: Array<{ key: ListFilterKey; param: string; title: string }> = [
+  { key: 'statuses', param: 'status', title: 'Статус Ozon' },
+  { key: 'warehouses', param: 'warehouse', title: 'Склад' },
+  { key: 'clients', param: 'client', title: 'Клиент' },
+  { key: 'suppliers', param: 'supplier', title: 'Поставщик' }
+];
+
+export const NO_LIST_FILTERS: Pick<AccrualFilters, ListFilterKey> = { statuses: [], clients: [], warehouses: [], suppliers: [] };
+
+const listOf = (params: URLSearchParams, name: string) =>
+  [...new Set(params.getAll(name).map((value) => value.trim()).filter((value) => value && value.length <= 200))].slice(0, 50);
 
 export type PresetKey = 'yesterday' | 'week' | 'month' | 'prevMonth';
 
@@ -47,8 +67,9 @@ export function readAccrualFilters(params: URLSearchParams, today: Date = new Da
   const from = fromIsoDate(params.get('from')) ? params.get('from')! : '';
   const to = fromIsoDate(params.get('to')) ? params.get('to')! : '';
   const search = (params.get('search') ?? '').trim().slice(0, 100);
-  if (!from && !to) return { ...month, search };
-  return { from: from || to, to: to || from, search };
+  const lists = Object.fromEntries(LIST_FILTERS.map(({ key, param }) => [key, listOf(params, param)])) as Pick<AccrualFilters, ListFilterKey>;
+  if (!from && !to) return { ...month, search, ...lists };
+  return { from: from || to, to: to || from, search, ...lists };
 }
 
 /** В адрес: текущий месяц не пишем, чтобы ссылка на раздел оставалась короткой. */
@@ -59,5 +80,6 @@ export function writeAccrualParams(filters: AccrualFilters, today: Date = new Da
     params.set('to', filters.to);
   }
   if (filters.search.trim()) params.set('search', filters.search.trim());
+  for (const { key, param } of LIST_FILTERS) for (const value of filters[key]) params.append(param, value);
   return params;
 }
