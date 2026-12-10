@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon';
 import { usePopover } from '../ui/usePopover';
 import { hasPermission } from '../lib/permissions';
 import { lastOrderSectionPath } from '../orders/orderSection';
+import { HeaderAccruals } from './HeaderAccruals';
 
 const COLLAPSED_KEY = 'partner-office.menu-collapsed';
 
@@ -73,6 +74,7 @@ export function AppShell() {
           <span className="po-header__title">PartnerOffice</span>
         </Link>
         <span className="po-header__spacer" />
+        <HeaderAccruals />
 
         <div className="pa-usermenu" ref={userMenu.rootRef}>
           <button
