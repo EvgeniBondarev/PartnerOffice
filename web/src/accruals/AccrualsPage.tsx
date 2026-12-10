@@ -8,6 +8,7 @@ import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { DateFilterSection, FilterPanel } from '../ui/FilterPanel';
 import { FilterLayout } from '../ui/FilterLayout';
+import { FilterSection } from '../ui/FilterSection';
 import type { FilterChip } from '../ui/FilterChips';
 import { Informer } from '../ui/Informer';
 import { Lightbox } from '../ui/Lightbox';
@@ -15,8 +16,9 @@ import { Skeleton } from '../ui/Skeleton';
 import emptyIllustration from '../assets/illustrations/orders-empty.webp';
 import { AccrualsSearch } from './AccrualsSearch';
 import { AccrualsTable, formatAccrual, formatDay } from './AccrualsTable';
-import { activePreset, PRESETS, presetRange, readAccrualFilters, writeAccrualParams, type AccrualFilters } from './period';
-import { useAccrualItems, useAccrualSummary } from './useAccruals';
+import { NameCheckboxGroup } from './NameCheckboxGroup';
+import { activePreset, LIST_FILTERS, NO_LIST_FILTERS, PRESETS, presetRange, readAccrualFilters, writeAccrualParams, type AccrualFilters } from './period';
+import { useAccrualFilterOptions, useAccrualItems, useAccrualSummary } from './useAccruals';
 
 /** За сколько пикселей до конца списка начинаем подгружать следующую порцию. */
 const LOAD_AHEAD_PX = 400;
@@ -46,6 +48,7 @@ export function AccrualsPage() {
 
   const items = useAccrualItems(applied);
   const { summary, error: summaryError, loading: summaryLoading } = useAccrualSummary(applied.from, applied.to);
+  const options = useAccrualFilterOptions(applied.from, applied.to);
   const [image, setImage] = useState<{ url: string; alt: string } | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -55,13 +58,22 @@ export function AccrualsPage() {
   const preset = activePreset(applied);
   const custom = preset !== 'month';
   const resetPeriod = () => pick(presetRange('month'));
-  const chips: FilterChip[] = custom ? [{ id: 'period', label: `Период: ${formatRange(applied.from, applied.to)}`, onRemove: resetPeriod }] : [];
+  // «Очистить всё»: период — текущий месяц, фильтры панели сняты; поиск не трогаем, как у заказов.
+  const clearFilters = () => pick({ ...presetRange('month'), ...NO_LIST_FILTERS });
+  const listCount = LIST_FILTERS.filter(({ key }) => applied[key].length > 0).length;
+  const activeCount = (custom ? 1 : 0) + listCount;
+  const chips: FilterChip[] = [
+    ...LIST_FILTERS.flatMap(({ key, title }) => applied[key].map((name) => ({
+      id: `${key}:${name}`, label: `${title}: ${name}`, onRemove: () => pick({ [key]: applied[key].filter((value) => value !== name) })
+    }))),
+    ...(custom ? [{ id: 'period', label: `Период: ${formatRange(applied.from, applied.to)}`, onRemove: resetPeriod }] : [])
+  ];
 
   const download = async () => {
     setDownloading(true);
     setDownloadError(null);
     try {
-      const { blob, fileName } = await downloadAccrualsExcel({ from: applied.from, to: applied.to });
+      const { blob, fileName } = await downloadAccrualsExcel(applied);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -94,10 +106,15 @@ export function AccrualsPage() {
   }, [observable, hasMore, loadMore, items.items.length]);
 
   const empty = !items.loading && !items.error && items.items.length === 0;
-  const searching = applied.search !== '';
+  const searching = applied.search !== '' || listCount > 0;
 
   const panel = (hideTitle: boolean) => (
-    <FilterPanel activeCount={custom ? 1 : 0} hideTitle={hideTitle} onClear={resetPeriod}>
+    <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clearFilters}>
+      {LIST_FILTERS.map(({ key, title }) => (options[key].length > 0 || applied[key].length > 0) && (
+        <FilterSection key={key} title={title} active={applied[key].length > 0}>
+          <NameCheckboxGroup value={applied[key]} options={options[key]} onChange={(value) => pick({ [key]: value })} />
+        </FilterSection>
+      ))}
       <DateFilterSection title="День начисления" from={applied.from} to={applied.to} onChange={(from, to) => pick(from || to ? { from: from || to, to: to || from } : presetRange('month'))} />
     </FilterPanel>
   );
@@ -123,8 +140,8 @@ export function AccrualsPage() {
         </div>}
         panel={panel}
         chips={chips}
-        activeCount={custom ? 1 : 0}
-        onClear={resetPeriod}
+        activeCount={activeCount}
+        onClear={clearFilters}
         resultLabel={`Показать ${orders(items.total)}`}
       >
         <section className="pa-accruals__summary" aria-label="Итоги за период">
@@ -187,7 +204,7 @@ export function AccrualsPage() {
 
         {empty ? (
           <EmptyState illustration={emptyIllustration} title={searching ? 'Ничего не найдено' : 'Начислений за период нет'}>
-            {searching ? 'Попробуйте изменить запрос или период.' : 'Начисления появляются, когда Ozon принимает ваши отгруженные заказы.'}
+            {searching ? 'Попробуйте изменить запрос, фильтры или период.' : 'Начисления появляются, когда Ozon принимает ваши отгруженные заказы.'}
           </EmptyState>
         ) : (
           !items.error && (

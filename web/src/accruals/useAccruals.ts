@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
-import { getAccrualSummary, listAccruals, type AccrualItem, type AccrualSummary } from '../api/accruals';
+import { getAccrualFilters, getAccrualSummary, listAccruals, type AccrualFilterOptions, type AccrualItem, type AccrualSummary } from '../api/accruals';
 import type { AccrualFilters } from './period';
 
 /** Строк за один запрос: сервер отдаёт до 500, таблица подгружает по мере прокрутки. */
@@ -21,6 +21,12 @@ interface ListState {
   moreError: string | null;
 }
 
+/** Запрос из ключа: фильтры сравниваются по значению, а не по ссылке на массивы. */
+const query = (key: string) => {
+  const [from, to, search, statuses, clients, warehouses, suppliers] = JSON.parse(key) as [string, string, string, string[], string[], string[], string[]];
+  return { from, to, search, statuses, clients, warehouses, suppliers };
+};
+
 const initial = (key: string): ListState => ({ key, items: [], total: 0, amount: 0, pages: 0, loading: true, loadingMore: false, error: null, moreError: null });
 
 /**
@@ -28,7 +34,7 @@ const initial = (key: string): ListState => ({ key, items: [], total: 0, amount:
  * Устаревший ответ не перезаписывает свежий, повторно пришедшие строки не дублируются.
  */
 export function useAccrualItems(filters: AccrualFilters) {
-  const key = JSON.stringify([filters.from, filters.to, filters.search]);
+  const key = JSON.stringify([filters.from, filters.to, filters.search, filters.statuses, filters.clients, filters.warehouses, filters.suppliers]);
   const [stored, setState] = useState<ListState>(() => initial(key));
   const state = stored.key === key ? stored : initial(key);
   const [reloadKey, setReloadKey] = useState(0);
@@ -42,7 +48,7 @@ export function useAccrualItems(filters: AccrualFilters) {
     const controller = new AbortController();
     const current = ++generation.current;
     setState(initial(key));
-    listAccruals({ from: filters.from, to: filters.to, search: filters.search, page: 1, pageSize: ACCRUALS_PAGE_SIZE }, controller.signal)
+    listAccruals({ ...query(key), page: 1, pageSize: ACCRUALS_PAGE_SIZE }, controller.signal)
       .then((page) => {
         if (controller.signal.aborted || generation.current !== current) return;
         setState({ ...initial(key), items: page.items, total: page.total, amount: page.amount, pages: 1, loading: false });
@@ -52,7 +58,7 @@ export function useAccrualItems(filters: AccrualFilters) {
         setState({ ...initial(key), loading: false, error: messageOf(error, 'Не удалось загрузить начисления. Попробуйте ещё раз.') });
       });
     return () => controller.abort();
-    // filters.from/to/search входят в key: отдельные зависимости не нужны.
+    // Все поля фильтров входят в key: отдельные зависимости не нужны.
   }, [key, reloadKey]);
 
   const loadMore = useCallback(() => {
@@ -62,7 +68,7 @@ export function useAccrualItems(filters: AccrualFilters) {
     const controller = new AbortController();
     moreController.current = controller;
     setState((prev) => ({ ...prev, loadingMore: true, moreError: null }));
-    listAccruals({ from: filters.from, to: filters.to, search: filters.search, page: now.pages + 1, pageSize: ACCRUALS_PAGE_SIZE }, controller.signal)
+    listAccruals({ ...query(key), page: now.pages + 1, pageSize: ACCRUALS_PAGE_SIZE }, controller.signal)
       .then((page) => {
         if (controller.signal.aborted || generation.current !== current) return;
         setState((prev) => {
@@ -74,7 +80,7 @@ export function useAccrualItems(filters: AccrualFilters) {
         if (controller.signal.aborted || generation.current !== current) return;
         setState((prev) => ({ ...prev, loadingMore: false, moreError: messageOf(error, 'Не удалось загрузить следующие начисления.') }));
       });
-  }, [filters.from, filters.to, filters.search]);
+  }, [key]);
 
   const reload = useCallback(() => setReloadKey((value) => value + 1), []);
 
@@ -106,4 +112,22 @@ export function useAccrualSummary(from: string, to: string) {
   }, [from, to]);
 
   return { summary, error, loading };
+}
+
+const NO_OPTIONS: AccrualFilterOptions = { statuses: [], clients: [], warehouses: [], suppliers: [] };
+
+/**
+ * Значения для фильтров за период. Старый сервер метода не знает — тогда фильтров просто нет,
+ * раздел работает как раньше.
+ */
+export function useAccrualFilterOptions(from: string, to: string) {
+  const [options, setOptions] = useState<AccrualFilterOptions>(NO_OPTIONS);
+  useEffect(() => {
+    const controller = new AbortController();
+    getAccrualFilters({ from, to }, controller.signal)
+      .then((data) => !controller.signal.aborted && setOptions({ ...NO_OPTIONS, ...data }))
+      .catch(() => !controller.signal.aborted && setOptions(NO_OPTIONS));
+    return () => controller.abort();
+  }, [from, to]);
+  return options;
 }

@@ -93,15 +93,46 @@ export interface AccrualPeriod {
   to?: string;
 }
 
-export interface AccrualQuery extends AccrualPeriod {
+/**
+ * Фильтры по названиям, как их видит партнёр. Сервер принимает повторяющиеся параметры (status=…&status=…):
+ * в названиях клиентов и поставщиков бывают запятые, поэтому не список через запятую.
+ */
+export interface AccrualSelection {
   search?: string;
+  statuses?: string[];
+  clients?: string[];
+  warehouses?: string[];
+  suppliers?: string[];
+}
+
+export interface AccrualQuery extends AccrualPeriod, AccrualSelection {
   page?: number;
   pageSize?: number;
 }
 
-function query(params: Record<string, string | number | undefined>): string {
+export interface AccrualFilterValue {
+  name: string;
+  /** Сколько начислений за период с этим значением. */
+  count: number;
+}
+
+/** Значения для фильтров за период. Статус — текущий статус Ozon заказа, остальное — снимок начисления. */
+export interface AccrualFilterOptions {
+  statuses: AccrualFilterValue[];
+  clients: AccrualFilterValue[];
+  warehouses: AccrualFilterValue[];
+  suppliers: AccrualFilterValue[];
+}
+
+type QueryValue = string | number | string[] | undefined;
+
+function query(params: Record<string, QueryValue>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) {
+      for (const item of value) if (item) search.append(key, item);
+      continue;
+    }
     if (value === undefined || value === '') continue;
     search.set(key, String(value));
   }
@@ -109,13 +140,25 @@ function query(params: Record<string, string | number | undefined>): string {
   return text ? `?${text}` : '';
 }
 
+const selection = (s: AccrualSelection): Record<string, QueryValue> => ({
+  search: s.search?.trim(),
+  status: s.statuses,
+  client: s.clients,
+  warehouse: s.warehouses,
+  supplier: s.suppliers
+});
+
 export function getAccrualSummary(period: AccrualPeriod = {}, signal?: AbortSignal): Promise<AccrualSummary> {
   return request<AccrualSummary>(`${ROOT}/summary${query({ from: period.from, to: period.to })}`, { signal });
 }
 
 export function listAccruals(params: AccrualQuery = {}, signal?: AbortSignal): Promise<AccrualPage> {
-  const { from, to, search, page, pageSize } = params;
-  return request<AccrualPage>(`${ROOT}${query({ from, to, search: search?.trim(), page, pageSize })}`, { signal });
+  const { from, to, page, pageSize } = params;
+  return request<AccrualPage>(`${ROOT}${query({ from, to, ...selection(params), page, pageSize })}`, { signal });
+}
+
+export function getAccrualFilters(period: AccrualPeriod = {}, signal?: AbortSignal): Promise<AccrualFilterOptions> {
+  return request<AccrualFilterOptions>(`${ROOT}/filters${query({ from: period.from, to: period.to })}`, { signal });
 }
 
 /** Имя из Content-Disposition (filename* в UTF-8 важнее простого filename). */
@@ -133,9 +176,9 @@ export function fileNameFrom(headers: Headers, fallback: string): string {
   return plain ? plain[1].trim() : fallback;
 }
 
-/** Excel начислений за период: листы «Начисления» и «По дням». */
-export async function downloadAccrualsExcel(period: AccrualPeriod = {}, signal?: AbortSignal): Promise<{ blob: Blob; fileName: string }> {
-  const { blob, headers } = await requestFile(`${ROOT}/excel${query({ from: period.from, to: period.to })}`, {
+/** Excel начислений за период: листы «Начисления» и «По дням», с теми же поиском и фильтрами, что список. */
+export async function downloadAccrualsExcel(params: AccrualPeriod & AccrualSelection = {}, signal?: AbortSignal): Promise<{ blob: Blob; fileName: string }> {
+  const { blob, headers } = await requestFile(`${ROOT}/excel${query({ from: params.from, to: params.to, ...selection(params) })}`, {
     signal,
     headers: { Accept: `${XLSX_TYPE}, application/json` }
   });

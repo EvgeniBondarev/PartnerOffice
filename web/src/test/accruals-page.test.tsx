@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AccrualItem, AccrualSummary } from '../api/accruals';
-import { activePreset, presetRange, readAccrualFilters, writeAccrualParams } from '../accruals/period';
+import { activePreset, NO_LIST_FILTERS, presetRange, readAccrualFilters, writeAccrualParams } from '../accruals/period';
 import { json, mockApi, renderApp } from './helpers';
 
 const ME = { '/partner-api/auth/me': () => json({ id: 1, name: 'РБ', email: 'rb@example.ru', permissions: [] }) };
@@ -60,6 +60,12 @@ function api(extra: Record<string, Parameters<typeof mockApi>[0][string]> = {}) 
       return json(summary(params.get('from') ?? month.from, params.get('to') ?? month.to));
     },
     '/partner-api/accruals/summary': () => json(summary(month.from, month.to)),
+    '/partner-api/accruals/filters?*': () => json({
+      statuses: [{ name: 'Доставлен', count: 1 }, { name: 'Доставляется', count: 1 }],
+      clients: [{ name: 'Interparts RU', count: 2 }],
+      warehouses: [{ name: 'B12', count: 2 }],
+      suppliers: [{ name: 'B2', count: 1 }, { name: 'Поставщик, ООО', count: 1 }]
+    }),
     '/partner-api/accruals?*': () => page([item(1), item(2, { ozonStatus: 'Доставлен', ozonStatusColor: '#22c55e', price: 25000, amount: 500, explanation: 'Фиксированная выплата 500.00 ₽ (стоимость 25000.00 ₽, свыше 20000.00 ₽)' })]),
     ...extra
   });
@@ -144,6 +150,39 @@ describe('Раздел «Начисления»', () => {
     expect(await screen.findByText(/^Найдено: 1/)).toHaveTextContent('на сумму +17,55 ₽'.replace(/ /g, ' '));
   });
 
+  it('фильтры в панели: статус Ozon, склад, клиент, поставщик — в запросе, адресе и чипах; запятая в названии не ломает', async () => {
+    const calls = api();
+    renderApp('/accruals');
+    const user = userEvent.setup();
+    await screen.findByRole('region', { name: 'Таблица начислений' });
+
+    // Панель стоит сбоку на широком экране и открывается шторкой на узком: берём ту, что есть.
+    const button = screen.queryByRole('button', { name: /^Фильтры/ });
+    if (button) await user.click(button);
+    const panel = await screen.findByRole(button ? 'dialog' : 'region', { name: 'Фильтры' });
+    await within(panel).findByText('Статус Ozon');
+    for (const title of ['Статус Ozon', 'Склад', 'Клиент', 'Поставщик']) expect(within(panel).getByText(title)).toBeInTheDocument();
+
+    await user.click(within(panel).getByRole('checkbox', { name: /Доставлен\b/ }));
+    await user.click(within(panel).getByRole('checkbox', { name: /Поставщик, ООО/ }));
+    const expected = `/partner-api/accruals?from=${month.from}&to=${month.to}&status=%D0%94%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD&supplier=%D0%9F%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D1%89%D0%B8%D0%BA%2C+%D0%9E%D0%9E%D0%9E&page=1&pageSize=100`;
+    await waitFor(() => expect(calls.some((c) => c.url === expected)).toBe(true));
+    expect(screen.getByText('Статус Ozon: Доставлен')).toBeInTheDocument();
+    expect(screen.getByText('Поставщик: Поставщик, ООО')).toBeInTheDocument();
+  });
+
+  it('фильтры читаются из адреса и уходят в Excel', async () => {
+    const calls = api({ '/partner-api/accruals/excel?*': () => ({ status: 200, file: new Uint8Array([80, 75]), headers: {} }) });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() }));
+    renderApp('/accruals?warehouse=B12&client=Interparts+RU');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Скачать Excel' }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(calls.some((c) => c.url === `/partner-api/accruals/excel?from=${month.from}&to=${month.to}&client=Interparts+RU&warehouse=B12`)).toBe(true);
+    click.mockRestore();
+  });
+
   it('«Скачать Excel» запрашивает файл за выбранный период', async () => {
     const createObjectURL = vi.fn(() => 'blob:accruals');
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
@@ -180,9 +219,10 @@ describe('Период начислений', () => {
   });
 
   it('адрес: текущий месяц не пишется, битая дата — текущий месяц, одна граница дополняется', () => {
-    expect(writeAccrualParams({ from: '2026-12-01', to: '2026-12-10', search: '' }, today).toString()).toBe('');
-    expect(writeAccrualParams({ from: '2026-11-01', to: '2026-11-30', search: ' 87ZB ' }, today).toString()).toBe('from=2026-11-01&to=2026-11-30&search=87ZB');
-    expect(readAccrualFilters(new URLSearchParams('from=bad'), today)).toEqual({ from: '2026-12-01', to: '2026-12-10', search: '' });
-    expect(readAccrualFilters(new URLSearchParams('from=2026-12-05'), today)).toEqual({ from: '2026-12-05', to: '2026-12-05', search: '' });
+    expect(writeAccrualParams({ from: '2026-12-01', to: '2026-12-10', search: '', ...NO_LIST_FILTERS }, today).toString()).toBe('');
+    expect(writeAccrualParams({ from: '2026-11-01', to: '2026-11-30', search: ' 87ZB ', ...NO_LIST_FILTERS, suppliers: ['Поставщик, ООО'] }, today).toString()).toBe('from=2026-11-01&to=2026-11-30&search=87ZB&supplier=%D0%9F%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D1%89%D0%B8%D0%BA%2C+%D0%9E%D0%9E%D0%9E');
+    expect(readAccrualFilters(new URLSearchParams('from=bad'), today)).toEqual({ from: '2026-12-01', to: '2026-12-10', search: '', ...NO_LIST_FILTERS });
+    expect(readAccrualFilters(new URLSearchParams('from=2026-12-05'), today)).toEqual({ from: '2026-12-05', to: '2026-12-05', search: '', ...NO_LIST_FILTERS });
+    expect(readAccrualFilters(new URLSearchParams('status=A&status=A&status=&client=X%2C+Y'), today)).toMatchObject({ statuses: ['A'], clients: ['X, Y'] });
   });
 });
