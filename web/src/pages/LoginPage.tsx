@@ -400,13 +400,13 @@ export function LoginPage() {
         {step === 'email' && (
           <div className="pa-auth__staff">
             <span className="pa-auth__divider ozi-body-400">или</span>
-            <a className="po-button__button po-button__size-500 ozi-body-500-true po-button__secondary po-button__fill pa-auth__studio2" href={studio2SsoUrl()}>
+            <a className="po-button__button po-button__size-500 ozi-body-500-true po-button__secondary po-button__fill po-button__hasLeftIcon pa-auth__studio2" href={studio2SsoUrl()}>
               <span className="po-button__overlay" />
               <span className="po-button__content">
+                <span className="pa-auth__studio2Mark" aria-hidden="true" />
                 <span className="po-truncate__truncate po-button__text">Войти через Studio2</span>
               </span>
             </a>
-            <span className="pa-auth__staffHint ozi-body-400">Для администраторов Studio2: доступ ко всем партнёрам</span>
           </div>
         )}
 
