@@ -144,6 +144,15 @@ body { background: var(--ozi-layer-floor1); }
 .pa-usermenu { position: relative; }
 .pa-usermenu__button { background: none; border: 0; }
 .pa-usermenu__name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Начислено за месяц: в шапке перед разделителем и пользователем (брендбук, раздел 5). Подпись 13/16 вторичным,
+   сумма 15/24 полужирным, как имя пользователя; число с неразрывными пробелами не переносится. */
+.pa-action-hint:has(> .pa-header-accruals) { color: inherit; cursor: default; display: inline-flex; height: auto; width: auto; }
+.pa-header-accruals { align-items: baseline; display: inline-flex; gap: 6px; white-space: nowrap; }
+.pa-header-accruals__label { color: var(--ozi-text-secondary-transparent); font-size: 13px; line-height: 16px; }
+.pa-header-accruals__amount { color: var(--ozi-text-primary-transparent); font: 600 15px/24px var(--global-font); font-variant-numeric: tabular-nums; }
+.pa-header-accruals__tip { display: flex; flex-direction: column; gap: 2px; white-space: normal; }
+.pa-header-accruals__tip-title { font-weight: 600; }
+@media screen and (max-width: 640px) { .pa-header-accruals__label { display: none; } }
 .pa-usermenu__login { color: var(--ozi-text-secondary-transparent); font-size: 13px; line-height: 16px; padding: 8px 12px; }
 .pa-menuitem { background: none; border: 0; font: inherit; text-align: left; width: 100%; }
 .pa-menuitem:focus-visible { outline: 2px solid var(--action-400); outline-offset: -2px; }
