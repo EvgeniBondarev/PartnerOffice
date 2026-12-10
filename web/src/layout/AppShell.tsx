@@ -7,6 +7,7 @@ import { usePopover } from '../ui/usePopover';
 import { hasPermission } from '../lib/permissions';
 import { lastOrderSectionPath } from '../orders/orderSection';
 import { HeaderAccruals } from './HeaderAccruals';
+import { PartnerSwitcher } from './PartnerSwitcher';
 
 const COLLAPSED_KEY = 'partner-office.menu-collapsed';
 
@@ -77,6 +78,7 @@ export function AppShell() {
           <span className="po-header__title">PartnerOffice</span>
         </Link>
         <span className="po-header__spacer" />
+        {partner?.staff && <PartnerSwitcher />}
         <HeaderAccruals />
 
         <div className="pa-usermenu" ref={userMenu.rootRef}>
@@ -88,7 +90,7 @@ export function AppShell() {
             aria-expanded={userMenu.open}
             onClick={() => userMenu.setOpen(!userMenu.open)}
           >
-            <span className="pa-usermenu__name">{partner?.name}</span>
+            <span className="pa-usermenu__name">{partner?.staff ? partner.staff.name ?? 'Администратор' : partner?.name}</span>
             <span className="po-avatar__container po-avatar__size-400 ozi-body-300" aria-hidden="true">
               <span className="po-avatar__statusMaskContainer">
                 <span className="po-avatar__avatar po-avatar__counterMaskContainer">
@@ -101,7 +103,9 @@ export function AppShell() {
           {userMenu.open && (
             <div className="po-dropdown po-dropdown--500 pa-popover pa-popover--right" role="menu">
               <div className="po-dropdown__list">
-                <div className="pa-usermenu__login">Почта: {partner?.email}</div>
+                <div className="pa-usermenu__login">
+                  {partner?.staff ? `Администратор Studio2 в кабинете «${partner.name}»` : `Почта: ${partner?.email ?? ''}`}
+                </div>
                 <button
                   type="button"
                   role="menuitem"
