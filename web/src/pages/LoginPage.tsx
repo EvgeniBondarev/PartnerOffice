@@ -9,6 +9,7 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Informer } from '../ui/Informer';
 import { CodeField } from '../ui/CodeField';
+import { studio2SsoUrl } from '../config';
 import { TextField } from '../ui/TextField';
 
 const INVALID_CODE = 'Неверный или просроченный код';
@@ -53,6 +54,8 @@ export function LoginPage() {
 
   // Приглашение читаем в начальном состоянии: после очистки адреса значения остаются в форме.
   const [invite] = useState(() => readInvite(searchParams));
+  // Studio2 вернула сюда пользователя, который не администратор (кнопка «Войти через Studio2»).
+  const [ssoForbidden] = useState(() => searchParams.get('sso') === 'forbidden');
   const fromInvite = Boolean(invite && validateEmail(invite.email) === null && invite.code.length === CODE_LENGTH);
 
   const [step, setStep] = useState<Step>(fromInvite ? 'code' : 'email');
@@ -78,7 +81,7 @@ export function LoginPage() {
   const signInRef = useRef<((value: string) => Promise<void>) | null>(null);
 
   useEffect(() => {
-    if (invite) setSearchParams({}, { replace: true });
+    if (invite || ssoForbidden) setSearchParams({}, { replace: true });
     // Один раз при открытии: убираем из адресной строки почту и код из ссылки.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -331,6 +334,11 @@ export function LoginPage() {
             {lockedUntil.text ? `Вход откроется в ${lockedUntil.text}.` : 'Подождите немного и попробуйте снова.'} Если почта указана неверно, попросите владельца исправить её.
           </Informer>
         )}
+        {ssoForbidden && (
+          <Informer kind="warning" title="Вход через Studio2 только для администраторов">
+            Ваша учётная запись Studio2 не администратор. Войдите по почте партнёра или попросите администратора выдать доступ.
+          </Informer>
+        )}
         {serverMessage && <Informer kind="error" illustration="/illustrations/email-send-failed.png">{serverMessage}</Informer>}
 
         {step === 'email' ? (
@@ -387,6 +395,19 @@ export function LoginPage() {
               )}
             </div>
           </form>
+        )}
+
+        {step === 'email' && (
+          <div className="pa-auth__staff">
+            <span className="pa-auth__divider ozi-body-400">или</span>
+            <a className="po-button__button po-button__size-500 ozi-body-500-true po-button__secondary po-button__fill pa-auth__studio2" href={studio2SsoUrl()}>
+              <span className="po-button__overlay" />
+              <span className="po-button__content">
+                <span className="po-truncate__truncate po-button__text">Войти через Studio2</span>
+              </span>
+            </a>
+            <span className="pa-auth__staffHint ozi-body-400">Для администраторов Studio2: доступ ко всем партнёрам</span>
+          </div>
         )}
 
         <div className="pa-auth__links">

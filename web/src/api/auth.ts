@@ -7,6 +7,16 @@ export interface PartnerProfile {
   email: string | null;
   /** Коды возможностей, которые включил владелец (LabelPrint, Assemble, TrackNumber). Просмотр заказов доступен всегда. */
   permissions?: Array<number | string>;
+  /** Не null, если кабинет открыл администратор Studio2: он может переключаться между партнёрами. */
+  staff?: { name: string | null } | null;
+}
+
+/** Партнёр в переключателе администратора Studio2. */
+export interface PartnerSwitchItem {
+  id: number;
+  name: string;
+  email: string | null;
+  isActive: boolean;
 }
 
 /** Тело ответа 429: блокировка после неверных кодов (lockedUntilUtc) или слишком частый запрос кода (retryAfterSeconds). */
@@ -33,3 +43,13 @@ export const verifyCode = (email: string, code: string) =>
 export const logout = () => request<null>('/partner-api/auth/logout', { method: 'POST' });
 
 export const fetchMe = () => request<PartnerProfile>('/partner-api/auth/me');
+
+/** Обменивает одноразовый тикет из Studio2 на сессию кабинета. partnerId — последний выбранный партнёр, если он есть. */
+export const exchangeStudio2Ticket = (ticket: string, partnerId?: number | null) =>
+  post<{ id: number; name: string }>('/partner-api/auth/studio2/exchange', { ticket, partnerId: partnerId ?? null });
+
+/** Все партнёры для переключателя (только для администратора Studio2). */
+export const fetchPartners = (signal?: AbortSignal) => request<PartnerSwitchItem[]>('/partner-api/auth/partners', { signal });
+
+/** Переключает администратора Studio2 в кабинет другого партнёра. */
+export const switchPartner = (partnerId: number) => post<{ id: number; name: string }>('/partner-api/auth/switch', { partnerId });
