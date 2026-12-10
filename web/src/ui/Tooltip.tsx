@@ -9,6 +9,11 @@ interface TooltipProps {
   /** Вызывается при каждом открытии: подсказка может догрузить данные. */
   onOpen?: () => void;
   width?: number;
+  /**
+   * Внутри уже есть фокусируемый элемент (ссылка, кнопка): обёртка не становится картинкой с tabIndex,
+   * подсказка открывается по фокусу самого элемента.
+   */
+  interactive?: boolean;
   children: ReactNode;
 }
 
@@ -16,7 +21,7 @@ interface TooltipProps {
  * Подсказка рендерится в body, а не в ячейке таблицы: прокручиваемый контейнер
  * не обрезает её. Позиция ограничивается границами окна.
  */
-export function Tooltip({ text, content, onOpen, width: maxWidth = 272, children }: TooltipProps) {
+export function Tooltip({ text, content, onOpen, width: maxWidth = 272, interactive = false, children }: TooltipProps) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState({ left: 12, top: 12, placement: 'top' as 'top' | 'bottom' });
@@ -51,7 +56,7 @@ export function Tooltip({ text, content, onOpen, width: maxWidth = 272, children
 
   return (
     <>
-      <span ref={triggerRef} className="pa-action-hint" role="img" aria-label={text} tabIndex={0} onMouseEnter={show} onMouseLeave={() => setOpen(false)} onFocus={show} onBlur={() => setOpen(false)}>
+      <span ref={triggerRef} className="pa-action-hint" {...(interactive ? {} : { role: 'img', 'aria-label': text, tabIndex: 0 })} onMouseEnter={show} onMouseLeave={() => setOpen(false)} onFocus={show} onBlur={() => setOpen(false)}>
         {children}
       </span>
       {open &&

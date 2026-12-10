@@ -32,10 +32,13 @@ interface MenuEntry {
 /** Разделы кабинета. Остальные разделы (возвраты, претензии…) добавляются сюда по мере появления. */
 const MENU: MenuEntry[][] = [[{ to: '/orders', icon: 'nav-shipping', label: 'Заказы' }]];
 
+/** Начисления видны каждому партнёру: это его выплаты, отдельной возможности не нужно. */
+const ACCRUALS: MenuEntry[] = [{ to: '/accruals', icon: 'nav-accruals', label: 'Начисления' }];
+
 /** Каркас по брендбуку (раздел 5): шапка 56px, меню слева 260px (свёрнутое 88px), страница с отступами 24/32. */
 export function AppShell() {
   const { partner, signOut } = useAuth();
-  const menu = hasPermission(partner, 'ViewReturns') ? [...MENU, [{ to: '/returns', icon: 'nav-returns', label: 'Возвраты' }]] : MENU;
+  const menu = [...(hasPermission(partner, 'ViewReturns') ? [...MENU, [{ to: '/returns', icon: 'nav-returns', label: 'Возвраты' }]] : MENU), ACCRUALS];
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const userMenu = usePopover();
   const { pathname } = useLocation();

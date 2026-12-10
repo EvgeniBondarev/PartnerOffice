@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getAccrualSummary, type AccrualSummary } from '../api/accruals';
 import { formatMoney } from '../lib/format';
 import { Tooltip } from '../ui/Tooltip';
@@ -29,7 +30,7 @@ function monthOf(day: string): string {
 
 /**
  * Начислено партнёру за текущий месяц — в шапке рядом с именем, перед разделителем (брендбук, раздел 5:
- * …spacer · значки · разделитель · пользователь). Нет начислений и они выключены, сервер старый или недоступен —
+ * …spacer · значки · разделитель · пользователь). Нажатие открывает раздел «Начисления». Нет начислений и они выключены, сервер старый или недоступен —
  * блока нет: шапка не должна ломаться из-за дополнительной цифры.
  */
 export function HeaderAccruals() {
@@ -87,11 +88,11 @@ export function HeaderAccruals() {
 
   return (
     <>
-      <Tooltip text={label} content={details} width={280}>
-        <span className="pa-header-accruals" data-testid="header-accruals">
+      <Tooltip text={label} content={details} width={280} interactive>
+        <Link className="pa-header-accruals" to="/accruals" aria-label={`${label}. Открыть начисления`} data-testid="header-accruals">
           <span className="pa-header-accruals__label">За {month}</span>{' '}
           <span className="pa-header-accruals__amount">{formatMoney(summary.month.amount)}</span>
-        </span>
+        </Link>
       </Tooltip>
       <span className="po-header__sep" aria-hidden="true" />
     </>

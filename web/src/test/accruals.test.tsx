@@ -33,7 +33,7 @@ describe('Начисления в шапке', () => {
     expect(block).toHaveTextContent(`За декабрь 2${NBSP}577,90${NBSP}₽`);
     // Сумма не переносится: в тысячах и перед ₽ неразрывные пробелы.
     expect(block.querySelector('.pa-header-accruals__amount')!.textContent).toBe('2\u00a0577,90\u00a0₽');
-    expect(screen.getByRole('img', { name: /^Начислено за декабрь: 2\s577,90\s₽$/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Начислено за декабрь: 2\s577,90\s₽\. Открыть начисления$/ })).toHaveAttribute('href', '/accruals');
     // Сумма стоит в шапке перед именем партнёра.
     const header = block.closest('header')!;
     expect(header.textContent!.indexOf('577,90')).toBeLessThan(header.textContent!.indexOf('РБ'));
