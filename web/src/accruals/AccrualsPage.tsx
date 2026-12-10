@@ -103,7 +103,7 @@ export function AccrualsPage() {
   );
 
   return (
-    <div className="pa-accruals pa-list">
+    <div className="pa-orders pa-accruals pa-list">
       <FilterLayout
         heading={<h1 className="po-page__title">Начисления</h1>}
         top={<div className="pa-list__topbar">
@@ -142,7 +142,6 @@ export function AccrualsPage() {
               Скачать Excel
             </Button>
           </div>
-          {summary && <p className="pa-accruals__formula pa-muted">Формула: {summary.formula.description}. Начисляется по цене позиции за заказы, которые Ozon принял.</p>}
 
           {summary && !summary.enabled && (
             <div className="pa-notice"><Informer kind="info" title="Новые начисления приостановлены">Прошлые начисления остаются здесь, новые заказы пока не начисляются.</Informer></div>
