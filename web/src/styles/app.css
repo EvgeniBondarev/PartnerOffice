@@ -652,6 +652,10 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
 .pa-list .pa-returns__product > div:last-child { min-width: 0; }
 .pa-list .pa-returns__product-info { flex: 1 1 auto; min-width: 0; overflow: hidden; }
 .pa-list .pa-table td.pa-col-posting .pa-copy-value, .pa-list .pa-table td.pa-returns__col--posting .pa-copy-value { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Пункт выдачи: название ПВЗ Ozon бывает одним словом без пробелов (МО_ОКТЯБРЬСКОЙ_ФАБРИКИ). При table-layout: fixed
+   и overflow-wrap: normal оно не переносилось и наезжало на колонку «Дата» — переносим внутри слова, дату не разрываем. */
+.pa-list .pa-table td.pa-returns__col--place { overflow-wrap: anywhere; }
+.pa-list .pa-table .pa-returns__col--date { white-space: nowrap; }
 .pa-list .pa-table .pa-returns__mark { width: 15%; white-space: normal; }
 .pa-list .pa-table .pa-returns__mark-box { min-width: 0; }
 .pa-list .pa-table .pa-returns__mark-box .po-badge__badge { max-width: 100%; }
