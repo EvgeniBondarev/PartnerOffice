@@ -132,7 +132,9 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   const outboundTtn = (row: ReturnRow) => row.decision?.ttn
     ? <Button variant="secondary" size={400} disabled={!!row.key && ttnBusy.includes(row.key)} onClick={() => downloadTtn(row)}>Скачать ТТН</Button>
     : <span className="pa-sub">—</span>;
-  const outboundStatus = (row: ReturnRow) => <Badge kind={OUTBOUND_STATUS_KINDS[row.decision?.status ?? ''] ?? 'secondary neutral'}>{row.decision?.status_name || '—'}</Badge>;
+  /** Под статусом — пометка строки: так видно, что возврат разобран системой, а не сотрудником. */
+  const outboundStatus = (row: ReturnRow) => <><Badge kind={OUTBOUND_STATUS_KINDS[row.decision?.status ?? ''] ?? 'secondary neutral'}>{row.decision?.status_name || '—'}</Badge>
+    {row.comment ? <div className="pa-sub">{row.comment}</div> : null}</>;
   const shelfWarehouse = (row: ReturnRow) => row.decision?.warehouse || '—';
   const shelfMoved = (row: ReturnRow) => <>{row.decision?.onec?.number ? <CopyValue value={row.decision.onec.number} label="номер документа 1С">{`№${row.decision.onec.number}`}</CopyValue> : '—'}
     <div className="pa-sub">{row.decision?.onec?.at ? formatUtcDateTime(row.decision.onec.at) : ''}</div></>;
