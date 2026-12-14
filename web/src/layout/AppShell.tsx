@@ -136,7 +136,7 @@ export function AppShell() {
                   <li key={entry.to} className={`po-menu-item__menuItem po-menu__item${active ? ' po-menu__item--active' : ''}`}>
                     <Link
                       to={entry.to === '/orders' ? lastOrderSectionPath() : entry.to}
-                      title={collapsed ? entry.label : undefined}
+                      data-menu-label={collapsed ? entry.label : undefined}
                       aria-label={collapsed ? entry.label : undefined}
                       aria-current={active ? 'page' : undefined}
                       className="po-menu-item__button po-menu-item__roundHover pa-menu__link"

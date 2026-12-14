@@ -81,7 +81,7 @@ export function OrdersSearch({ group, value, onValueChange, applied, onApply }: 
             if (event.key === 'Escape') { setSuggestionsOpen(false); setActiveSuggestion(-1); }
             else if (event.key === 'ArrowDown' && suggestions.length) { event.preventDefault(); setSuggestionsOpen(true); setActiveSuggestion(value => Math.min(value + 1, suggestions.length - 1)); }
             else if (event.key === 'ArrowUp' && suggestionsOpen && suggestions.length) { event.preventDefault(); setActiveSuggestion(value => Math.max(value - 1, 0)); }
-            else if (event.key === 'Enter' && suggestionsOpen && activeSuggestion >= 0) { event.preventDefault(); set({ search: suggestionLabel(suggestions[activeSuggestion]) }); setSuggestionsOpen(false); }
+            else if (event.key === 'Enter' && suggestionsOpen && activeSuggestion >= 0) { event.preventDefault(); const chosen = suggestionLabel(suggestions[activeSuggestion]); set({ search: chosen }); onApply(chosen); setSuggestionsOpen(false); }
           }}
           maxLength={100}
         />
@@ -98,7 +98,9 @@ export function OrdersSearch({ group, value, onValueChange, applied, onApply }: 
                     className={`po-dropdown-item${activeSuggestion === index ? ' po-dropdown-item--focused' : ''}`}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
-                      set({ search: suggestionLabel(item) });
+                      const chosen = suggestionLabel(item);
+                      set({ search: chosen });
+                      onApply(chosen);
                       setSuggestionsOpen(false);
                     }}
                   >

@@ -42,10 +42,10 @@ export function FilterLayout({ heading, top, search, panel, chips, activeCount, 
   useEffect(() => { if (docked) setDrawerOpen(false); }, [docked]);
   return (
     <>
+      <div className="pa-list__heading">{heading}</div>
       {top && <div className="pa-list__top">{top}</div>}
       <div ref={ref} className={`pa-list__layout${docked ? ' pa-list__layout--panel' : ''}`}>
         <div className="pa-list__left">
-          <div className="pa-list__heading">{heading}</div>
           {docked && <section className="pa-list__aside" aria-label="Фильтры" onMouseDown={onMouseDown}>{panel(false)}</section>}
         </div>
         <div className="pa-list__right">
@@ -61,7 +61,7 @@ export function FilterLayout({ heading, top, search, panel, chips, activeCount, 
           </div>
         </div>
       </div>
-      {drawerOpen && !docked && <FilterDrawer sheet={phone} resultLabel={resultLabel} onClose={() => setDrawerOpen(false)}>{panel(true)}</FilterDrawer>}
+      {drawerOpen && !docked && <FilterDrawer sheet={phone} resultLabel={resultLabel} onClear={onClear} activeCount={activeCount} onClose={() => setDrawerOpen(false)}>{panel(true)}</FilterDrawer>}
     </>
   );
 }

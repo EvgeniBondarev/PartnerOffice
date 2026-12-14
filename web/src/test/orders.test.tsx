@@ -87,7 +87,7 @@ describe('Список заказов', () => {
     expect(ozonBadge).toHaveClass('po-badge__badge');
     expect(ozonBadge).toHaveStyle({ backgroundColor: '#123456', color: '#fff' });
     expect(within(r).getByText('Ozon:')).toHaveClass('pa-muted');
-    expect(within(r).getByText('Наш:')).toHaveClass('pa-muted');
+    expect(within(r).getByText('Внутренний:')).toHaveClass('pa-muted');
     expect(within(r).getByText(/1\s250,00\s₽/)).toBeInTheDocument();
     expect(screen.getByText('Найдено: 1')).toBeInTheDocument();
   });
@@ -241,7 +241,7 @@ describe('Фильтры и подгрузка', () => {
 
     await user.type(screen.getByRole('searchbox', { name: 'Поиск по заказам' }), 'BX1=HSH');
     await waitFor(() => expect(last().get('search')).toBe('BX1=HSH'));
-    await user.click(within(screen.getByRole('group', { name: 'Статус' })).getByRole('checkbox', { name: /Принят на складе/ }));
+    await user.click(within(screen.getByRole('group', { name: 'Внутренний статус' })).getByRole('checkbox', { name: /Принят на складе/ }));
     await user.click(within(screen.getByRole('group', { name: 'Склад' })).getByRole('checkbox', { name: 'Москва' }));
     await waitFor(() => {
       expect(last().get('statusId')).toBe('21');
@@ -270,7 +270,7 @@ describe('Фильтры и подгрузка', () => {
     await screen.findByRole('row', { name: /Заказ 0123-0001-1/ });
     expect(last().get('statusId')).toBe('1');
     expect(screen.queryByRole('group', { name: 'Статус Ozon' })).not.toBeInTheDocument();
-    const group = screen.getByRole('group', { name: 'Статус' });
+    const group = screen.getByRole('group', { name: 'Внутренний статус' });
     const accepted = within(group).getByRole('checkbox', { name: /Принят на складе/ });
     expect(accepted.closest('label')).toHaveTextContent('Принят на складе2');
     expect(within(group).getByRole('checkbox', { name: /Новый/ })).toBeChecked();
@@ -278,10 +278,10 @@ describe('Фильтры и подгрузка', () => {
     await user.click(accepted);
     await waitFor(() => expect(last().get('statusId')).toBe('1,21'));
     const chips = screen.getByRole('list', { name: 'Выбранные фильтры' });
-    expect(within(chips).getByText('Статус: Новый')).toBeInTheDocument();
-    expect(within(chips).getByText('Статус: Принят на складе')).toBeInTheDocument();
+    expect(within(chips).getByText('Внутренний статус: Новый')).toBeInTheDocument();
+    expect(within(chips).getByText('Внутренний статус: Принят на складе')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Убрать фильтр: Статус: Новый' }));
+    await user.click(screen.getByRole('button', { name: 'Убрать фильтр: Внутренний статус: Новый' }));
     await waitFor(() => expect(last().get('statusId')).toBe('21'));
     await user.click(within(chips).getByRole('button', { name: 'Очистить всё' }));
     await waitFor(() => expect(last().get('statusId')).toBeNull());

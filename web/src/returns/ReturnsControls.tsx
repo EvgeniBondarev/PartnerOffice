@@ -89,7 +89,7 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
   </FilterPanel>;
   return <FilterLayout
       heading={<>
-    <h1 className="pa-visually-hidden">Возвраты</h1>
+    <h1 className="po-page__title">Возвраты</h1>
     <p className="pa-returns__description">{section === 'waiting'
       ? 'Возвраты, которые уже можно забрать в пункте выдачи.'
       : transit
@@ -105,7 +105,7 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
         : 'Возвраты и FBO-коробки, которые Ozon уже передал продавцу и которые ещё не закрыты в архив.'}</p>
       </>}
       top={
-    <div className="pa-list__topbar">
+    <div className="pa-list__topbar pa-returns__topbar">
     <nav className="po-tabs__tabs po-tabs__size-500 po-tabs__hug po-tabs__underline pa-returns__tabs" aria-label="Разделы возвратов">
       <ReturnsTab to="/returns/transit" label="В пути" count={counts.transit} />
       <ReturnsTab to="/returns/waiting" label="Ждёт получения" count={counts.waiting} />
@@ -115,8 +115,10 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
       <ReturnsTab to="/returns/warehouse" label="Возврат на склад" count={counts.warehouse} />
       <ReturnsTab to="/returns/defect" label="Брак" count={counts.defect} />
     </nav>
+    <div className="pa-returns__search-row">
     <form ref={formRef} className="pa-list__search" role="search" aria-label="Поиск возвратов" onSubmit={apply}>
       <div className="pa-list__search-field">
+        {received && <div className="pa-returns__search-label">Товар, артикул, отправление или коробка</div>}
         <SearchField label="Поиск возвратов" placeholder={received && canWork ? 'Товар, артикул, коробка, документ 1С или код со сканера' : received || decided ? 'Товар, артикул, коробка или документ' : 'Товар, артикул, отправление или коробка'} value={searchDraft}
           onValueChange={onSearchValue}
           onFocus={onSearchFocus}
@@ -139,9 +141,10 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
           </div>
         )}
       </div>
-      {received && canWork && <span className="pa-returns__scanner ozi-body-400-true">Сканер готов</span>}
       <Button type="submit" size={500}>Найти</Button>
     </form>
+    {received && canWork && <span className="pa-returns__scanner ozi-body-400-true">Сканер готов</span>}
+    </div>
     </div>
       }
       panel={renderPanel} chips={chips} activeCount={activeCount} onClear={clear} onMouseDown={keepSearchFocus}

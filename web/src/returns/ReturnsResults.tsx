@@ -60,11 +60,11 @@ type Props = {
   /** Тост о результате приёмки: показывается, только когда сервер подтвердил постановку на разбор. */
   reviewNotice: string;
   /** Поиск, по которому показан список: нужен для уточнения сообщения сканера. */
-  loadedSearch: string;
+  loadedSearch: string; onClearSearch: () => void;
   hasMore: boolean; observable: boolean; scrollRef: RefObject<HTMLDivElement | null>;
   sentinelRef: RefObject<HTMLDivElement | null>; loadMore: () => void;
 };
-export function ReturnsResults({ section, canWork, phone, data, items, loading, error, retryList, scanResult, ttnError, markError, saving, ttnBusy, downloadTtn, mark, highlighted, searching, loadingMore, moreError, reviewNotice, loadedSearch, hasMore, observable, scrollRef, sentinelRef, loadMore }: Props) {
+export function ReturnsResults({ section, canWork, phone, data, items, loading, error, retryList, scanResult, ttnError, markError, saving, ttnBusy, downloadTtn, mark, highlighted, searching, loadingMore, moreError, reviewNotice, loadedSearch, onClearSearch, hasMore, observable, scrollRef, sentinelRef, loadMore }: Props) {
   const [image, setImage] = useState<{ url: string; alt: string } | null>(null);
   const [expandedUnits, setExpandedUnits] = useState<Set<string>>(new Set());
   const toggleUnits = (key: string) => setExpandedUnits(previous => {
@@ -175,7 +175,7 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
         {data?.partial && !error && <div className="pa-notice"><Informer kind="warning">Не все кабинеты обновились. Некоторые данные могут быть устаревшими.</Informer></div>}
         {loading && !data && !error && <div className="pa-list__summary" role="status" aria-label="Загружаем возвраты"><Skeleton width={110} height={24} /><Skeleton width={190} height={16} /></div>}
         {data && !error && <div className="pa-list__summary"><div className="po-page__count" role="status" aria-live="polite">Найдено: {data.total.toLocaleString('ru-RU')}</div><span>Время выгрузки: {formatUtcDateTime(data.snapshot_at)}{data.fbo_snapshot_at ? ` · FBO: ${formatUtcDateTime(data.fbo_snapshot_at)}` : ''}</span></div>}
-        {!loading && !error && data && items.length === 0 && <EmptyState illustration={emptyIllustration} title={searching ? 'Ничего не найдено' : 'Возвратов пока нет'}>{searching ? 'Попробуйте изменить или сбросить фильтры.' : 'Возвраты появятся здесь, когда Ozon передаст данные.'}</EmptyState>}
+        {!loading && !error && data && items.length === 0 && <EmptyState illustration={emptyIllustration} title={searching ? 'По выбранным условиям ничего не найдено' : ({ waiting: 'Нет возвратов, ожидающих получения', transit: 'Нет возвратов в пути', received: 'Нет полученных возвратов', shelf: 'Нет возвратов на полке', supplier: 'Нет возвратов поставщику', warehouse: 'Нет возвратов на склад', defect: 'Нет возвратов с браком' } as const)[section]}>{searching ? <button type="button" className="pa-link" onClick={onClearSearch}>Сбросить поиск и фильтры</button> : 'Здесь появятся возвраты для этой вкладки.'}</EmptyState>}
         {!error && (loading || items.length > 0) && (
           phone
             ? <ul className="pa-returns-cards" aria-label={listLabel} aria-busy={loading}>{loading ? skeletonCards(6) : [...rows.map(row => <li ref={row.key === highlighted ? highlightedCard : undefined} className={`pa-returns-card${row.key === highlighted ? ' pa-returns__row--highlight' : ''}`} key={rowKey(row)}>

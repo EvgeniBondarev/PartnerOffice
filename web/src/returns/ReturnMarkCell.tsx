@@ -65,6 +65,7 @@ export function ReturnMarkCell({ row, canWork, busy, onChange }: { row: ReturnRo
       ? <button type="button" ref={buttonRef} className="pa-badge-button" aria-haspopup="menu" aria-expanded={open} aria-label={`Статус приёмки: ${status.label}`} disabled={busy}
           onClick={() => setOpen(!open)} onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); } }}>
           <Badge kind={status.kind} chevron>{status.label}</Badge>
+          <span className="pa-returns__mark-action">{status.value === 'pending' ? 'Отметить приёмку' : 'Изменить'}</span>
         </button>
       : <Badge kind={status.kind}>{status.label}</Badge>}
     {accepted && (canWork

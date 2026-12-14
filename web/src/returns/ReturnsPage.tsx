@@ -155,7 +155,7 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
       onSuggestionHover={setActiveSuggestion} chooseSuggestion={chooseSuggestion} apply={apply} searchKeyDown={searchKeyDown} keepSearchFocus={keepSearchFocus}>
     <ReturnsResults section={section} canWork={canWork} phone={phone} data={data} items={items} loading={loading} error={error}
       retryList={retryList} scanResult={scanResult} ttnError={ttnError} markError={markError} saving={saving}
-      reviewNotice={reviewNotice} loadedSearch={search}
+      reviewNotice={reviewNotice} loadedSearch={search} onClearSearch={() => { clear(); setSearchDraft(''); setSearch(''); }}
       ttnBusy={ttnBusy} downloadTtn={downloadTtn} mark={mark} highlighted={highlighted} searching={activeCount > 0 || !!search}
       loadingMore={loadingMore} moreError={moreError} hasMore={hasMore} observable={observable}
       scrollRef={scrollRef} sentinelRef={sentinelRef} loadMore={loadMore} />

@@ -14,7 +14,7 @@ export function FilterPanel({ activeCount, hideTitle, onClear, children }: { act
     <div className="pa-filters">
       <div className={`pa-filters__head${hideTitle ? ' pa-filters__head--end' : ''}`}>
         {!hideTitle && <h2 className="pa-filters__title ozi-heading-300">Фильтры</h2>}
-        {activeCount > 0 && <button type="button" className="pa-link ozi-body-400-true" onClick={onClear}>Сбросить</button>}
+        {!hideTitle && activeCount > 0 && <button type="button" className="pa-link ozi-body-400-true" onClick={onClear}>Сбросить</button>}
       </div>
       {children}
     </div>
@@ -26,10 +26,10 @@ const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.
 const QUICK_DATES = [{ label: 'Сегодня', days: 0 }, { label: '7 дней', days: 6 }, { label: '30 дней', days: 29 }];
 
 /** Раздел «Дата …»: период с календарём и быстрые кнопки. Значения — yyyy-MM-dd. */
-export function DateFilterSection({ title, from, to, onChange }: { title: string; from: string; to: string; onChange: (from: string, to: string) => void }) {
+export function DateFilterSection({ title, from, to, onChange, defaultOpen }: { title: string; from: string; to: string; defaultOpen?: boolean; onChange: (from: string, to: string) => void }) {
   const todayIso = toIsoDate(new Date());
   return (
-    <FilterSection title={title} active={!!(from || to)}>
+    <FilterSection title={title} active={!!(from || to)} defaultOpen={defaultOpen}>
       <DateRangeField label="Период" from={from} to={to} onChange={onChange} floating />
       <div className="pa-filters__quick">
         {QUICK_DATES.map(item => {
