@@ -939,7 +939,7 @@ describe('Возвраты', () => {
     await screen.findByText('Товар А');
     const search = screen.getByRole('searchbox', { name: 'Поиск возвратов' });
     expect(search).toHaveFocus();
-    expect(screen.getByText('Сканер готов')).toBeInTheDocument();
+    expect(screen.queryByText('Сканер готов')).not.toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(screen.getByRole('checkbox', { name: 'Принят' }));
     expect(screen.getByRole('checkbox', { name: 'Принят' })).toBeChecked();

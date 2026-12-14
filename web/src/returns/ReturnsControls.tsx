@@ -143,7 +143,6 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
       </div>
       <Button type="submit" size={500}>Найти</Button>
     </form>
-    {received && canWork && <span className="pa-returns__scanner ozi-body-400-true">Сканер готов</span>}
     </div>
     </div>
       }
