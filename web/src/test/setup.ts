@@ -8,4 +8,4 @@ afterEach(() => clearReturnsCache());
 
 // Панель фильтров по умолчанию скрыта; тесты страниц работают с раскрытой (партнёр из helpers, id 1).
 // Само скрытие и запоминание проверяет filter-panel.test.tsx.
-beforeEach(() => window.localStorage.setItem('partner-office.filters-open:1', '1'));
+beforeEach(() => ['orders', 'returns', 'accruals'].forEach(section => window.localStorage.setItem(`partner-office.filters-open:1:${section}`, '1')));

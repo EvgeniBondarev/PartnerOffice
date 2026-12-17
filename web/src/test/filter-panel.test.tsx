@@ -41,6 +41,31 @@ describe('Боковая панель фильтров на широком эк�
     expect(panel()).not.toBeInTheDocument();
   });
 
+  it('у заказов, возвратов и начислений состояние своё, вкладки возвратов делят одно', async () => {
+    const user = userEvent.setup();
+    const partner = { ...PARTNER_FULL, permissions: [1, 2, 4] };
+    const visit = async (path: string) => {
+      cleanup();
+      ordersApi(partner, [order(1)]);
+      renderApp(path);
+      return screen.findByRole('button', { name: /^(Фильтры|Скрыть фильтры)$/ });
+    };
+    await user.click(await visit('/orders'));
+    expect(panel()).toBeInTheDocument();
+    await visit('/accruals');
+    expect(panel()).not.toBeInTheDocument();
+    await user.click(await visit('/returns/waiting'));
+    expect(panel()).toBeInTheDocument();
+    await visit('/returns/received');
+    expect(panel()).toBeInTheDocument();
+    await visit('/accruals');
+    expect(panel()).not.toBeInTheDocument();
+    await user.click(await visit('/orders/sent'));
+    expect(panel()).not.toBeInTheDocument();
+    await visit('/returns/waiting');
+    expect(panel()).toBeInTheDocument();
+  });
+
   it('при скрытой панели видно число применённых фильтров и их теги', async () => {
     await open('/orders?warehouse=1');
     expect(panel()).not.toBeInTheDocument();
