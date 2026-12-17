@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
 import { FilterChips, type FilterChip } from './FilterChips';
 import { FilterDrawer } from './FilterDrawer';
+import { Icon } from './Icon';
 import { useElementWidth } from './useElementWidth';
 import { useMediaQuery } from './useMediaQuery';
 import { usePanelOpen } from './usePanelOpen';
@@ -14,8 +15,8 @@ const PANEL_MEDIA = '(min-width: 1600px)', PHONE_MEDIA = '(max-width: 767px)';
 interface FilterLayoutProps {
   /** Заголовок страницы: в левой колонке над панелью. */
   heading: ReactNode;
-  /** Во всю ширину над панелью и поиском (например, вкладки разделов). */
-  top?: ReactNode;
+  /** Во всю ширину над панелью и списком: вкладки разделов и поиск. Кнопку фильтров (аргумент) страница ставит в строку поиска, перед полем. */
+  top: (filtersButton: ReactNode) => ReactNode;
   /** Поиск: в правой колонке над списком. Можно не задавать, если поиск стоит в `top`. */
   search?: ReactNode;
   /** Содержимое панели; в шторке и боковой панели заголовок «Фильтры» убирают. */
@@ -47,7 +48,13 @@ export function FilterLayout({ heading, top, search, panel, chips, activeCount, 
   return (
     <>
       <div className="pa-list__heading">{heading}</div>
-      {top && <div className="pa-list__top">{top}</div>}
+      <div className="pa-list__top">{top(
+        <button type="button" className={`pa-list__filters-button ozi-body-500-true${activeCount > 0 ? ' pa-list__filters-button--active' : ''}`} aria-expanded={expanded}
+          onMouseDown={onMouseDown} onClick={() => (docked ? setPanelOpen(!panelOpen) : setDrawerOpen(true))}>
+          <Icon name="ui-filter" size={20} />
+          {showPanel ? 'Скрыть фильтры' : activeCount > 0 ? `Фильтры (${activeCount})` : 'Фильтры'}
+        </button>
+      )}</div>
       <div ref={ref} className={`pa-list__layout${showPanel ? ' pa-list__layout--panel' : ''}`}>
         <div className="pa-list__left">
           {showPanel && <section className="pa-list__aside" aria-label="Фильтры" onMouseDown={onMouseDown}>{panel(false)}</section>}
@@ -56,10 +63,6 @@ export function FilterLayout({ heading, top, search, panel, chips, activeCount, 
           {search}
           <div className="pa-list__main">
             <div className="pa-list__bar" onMouseDown={onMouseDown}>
-              <button type="button" className={`pa-list__filters-button ozi-body-500-true${activeCount > 0 ? ' pa-list__filters-button--active' : ''}`} aria-expanded={expanded}
-                onClick={() => (docked ? setPanelOpen(!panelOpen) : setDrawerOpen(true))}>
-                {showPanel ? 'Скрыть фильтры' : activeCount > 0 ? `Фильтры (${activeCount})` : 'Фильтры'}
-              </button>
               <FilterChips chips={chips} onClear={onClear} />
             </div>
             {children}
