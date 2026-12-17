@@ -104,7 +104,7 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
         ? 'Возвраты, которые по решению сотрудников остаются у вас: перемещение на ваш склад в 1С проведено. «Принят» у заказа с тем же артикулом резервирует позицию, а после отправки заказа она списывается.'
         : 'Возвраты и FBO-коробки, которые Ozon уже передал продавцу и которые ещё не закрыты в архив.'}</p>
       </>}
-      top={
+      top={filtersButton =>
     <div className="pa-list__topbar pa-returns__topbar">
     <nav className="po-tabs__tabs po-tabs__size-500 po-tabs__hug po-tabs__underline pa-returns__tabs" aria-label="Разделы возвратов">
       <ReturnsTab to="/returns/transit" label="В пути" count={counts.transit} />
@@ -116,6 +116,7 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
       <ReturnsTab to="/returns/defect" label="Брак" count={counts.defect} />
     </nav>
     <div className="pa-returns__search-row">
+    {filtersButton}
     <form ref={formRef} className="pa-list__search" role="search" aria-label="Поиск возвратов" onSubmit={apply}>
       <div className="pa-list__search-field">
         {received && <div className="pa-returns__search-label">Товар, артикул, отправление или коробка</div>}

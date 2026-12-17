@@ -224,7 +224,7 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
     <div className="pa-orders pa-list">
       <FilterLayout
         heading={<h1 className="po-page__title">Заказы</h1>}
-        top={<div className="pa-list__topbar">
+        top={(filtersButton) => <div className="pa-list__topbar">
           <nav className="po-tabs__tabs po-tabs__size-500 po-tabs__hug po-tabs__underline pa-returns__tabs" aria-label="Разделы заказов">
             {([['work', '/orders', 'В работе'], ['sent', '/orders/sent', 'Отправлено'], ['ready', '/orders/ready', 'Готовые']] as const).map(([key, path, label]) =>
               <NavLink key={key} to={{ pathname: path, search: paramsKey ? `?${paramsKey}` : '' }} onClick={() => saveOrderSection(key)} end className="po-tab__tab">
@@ -233,7 +233,10 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
                 </div>}
               </NavLink>)}
           </nav>
-          <OrdersSearch group={group} value={searchDraft} onValueChange={setSearchDraft} applied={applied.search} onApply={applySearch} />
+          <div className="pa-list__search-group">
+            {filtersButton}
+            <OrdersSearch group={group} value={searchDraft} onValueChange={setSearchDraft} applied={applied.search} onApply={applySearch} />
+          </div>
         </div>}
         panel={renderPanel}
         chips={chips}

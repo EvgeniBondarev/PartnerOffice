@@ -123,7 +123,7 @@ export function AccrualsPage() {
     <div className="pa-orders pa-accruals pa-list">
       <FilterLayout
         heading={<h1 className="po-page__title">Начисления</h1>}
-        top={<div className="pa-list__topbar">
+        top={(filtersButton) => <div className="pa-list__topbar">
           <nav className="po-tabs__tabs po-tabs__size-500 po-tabs__hug po-tabs__underline pa-returns__tabs" aria-label="Период начислений">
             {PRESETS.map((item) => {
               const active = preset === item.key;
@@ -136,7 +136,10 @@ export function AccrualsPage() {
               );
             })}
           </nav>
-          <AccrualsSearch from={applied.from} to={applied.to} value={searchDraft} onValueChange={setSearchDraft} applied={applied.search} onApply={applySearch} />
+          <div className="pa-list__search-group">
+            {filtersButton}
+            <AccrualsSearch from={applied.from} to={applied.to} value={searchDraft} onValueChange={setSearchDraft} applied={applied.search} onApply={applySearch} />
+          </div>
         </div>}
         panel={panel}
         chips={chips}
