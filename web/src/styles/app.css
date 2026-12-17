@@ -571,6 +571,7 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
   cursor: pointer; display: inline-flex; height: 32px; padding: 0 12px;
 }
 .pa-list__filters-button:hover { background: var(--ozi-bg-tertiary-transparent); }
+.pa-list__filters-button--active { background: var(--action-25-opaque); color: var(--ozi-text-action, var(--ozi-graphic-action-primary)); }
 .pa-list__filters-button:focus-visible { outline: 2px solid var(--action-400); outline-offset: 2px; }
 .pa-list__summary { margin-bottom: 8px; }
 .pa-filters { display: flex; flex-direction: column; }
