@@ -19,10 +19,10 @@ export type ListFilterKey = 'statuses' | 'clients' | 'warehouses' | 'suppliers';
 
 /** Поле состояния и имя параметра в адресе и API. */
 export const LIST_FILTERS: Array<{ key: ListFilterKey; param: string; title: string }> = [
+  { key: 'suppliers', param: 'supplier', title: 'Поставщик' },
   { key: 'statuses', param: 'status', title: 'Статус Ozon' },
   { key: 'warehouses', param: 'warehouse', title: 'Склад' },
-  { key: 'clients', param: 'client', title: 'Клиент' },
-  { key: 'suppliers', param: 'supplier', title: 'Поставщик' }
+  { key: 'clients', param: 'client', title: 'Клиент' }
 ];
 
 export const NO_LIST_FILTERS: Pick<AccrualFilters, ListFilterKey> = { statuses: [], clients: [], warehouses: [], suppliers: [] };

@@ -2,17 +2,17 @@ import type { OrderListItem } from '../api/orders';
 import { Button } from '../ui/Button';
 import { isCancelledOzonOrder, isOzonOrder } from '../lib/permissions';
 
-/** status — смена статуса Studio2 («Принят» или «Отгрузить»), print — печать этикетки. */
+/** status — смена статуса Studio2 («Принять» или «Отгрузить»), print — печать этикетки. */
 export type ActionKind = 'status' | 'print' | 'return';
 
 /** Подпись кнопки статуса Studio2 по тому, что разрешил сервер. */
-export const STATUS_ACTION_LABEL = { accept: 'Принят', ship: 'Отгрузить' } as const;
+export const STATUS_ACTION_LABEL = { accept: 'Принять', ship: 'Отгрузить' } as const;
 
 interface OrderRowActionsProps {
   order: OrderListItem;
   /** Право «Сборка» (Assemble): партнёр ведёт статус заказа в Studio2. */
   canChangeStatus: boolean;
-  /** Показывать кнопки «Принят»/«Отгрузить». В разделе «Отправленные» их нет: статус ведут во вкладке «Заказы». */
+  /** Показывать кнопки «Принять»/«Отгрузить». В разделе «Отправленные» их нет: статус ведут во вкладке «Заказы». */
   statusActions?: boolean;
   canPrint: boolean;
   /** Какое действие над этим заказом сейчас выполняется: оно показывает индикатор, второе блокируется. */
@@ -27,7 +27,7 @@ interface OrderRowActionsProps {
 }
 
 /**
- * Действия над заказом: кнопка статуса Studio2 («Принят», затем «Отгрузить») и печать этикетки Ozon.
+ * Действия над заказом: кнопка статуса Studio2 («Принять», затем «Отгрузить») и печать этикетки Ozon.
  * Какую кнопку статуса показать, решает сервер (statusAction); этикетка — только у заказов Ozon.
  */
 export function OrderRowActions({ order, canChangeStatus, statusActions = true, canPrint, busy, size = 400, primary = false, onStatus, onPrint, onReturn }: OrderRowActionsProps) {

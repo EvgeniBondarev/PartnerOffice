@@ -18,7 +18,7 @@ interface OrderDrawerProps {
   partner: PartnerProfile | null;
   /** Меняется после действия над заказом: карточка перечитывается, чтобы показать новый статус. */
   refreshKey: number;
-  /** false — без кнопок «Принят»/«Отгрузить» (раздел «Отправленные»). */
+  /** false — без кнопок «Принять»/«Отгрузить» (раздел «Отправленные»). */
   statusActions?: boolean;
   busy: { id: number; kind: ActionKind } | null;
   onClose: () => void;

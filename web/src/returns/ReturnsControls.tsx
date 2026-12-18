@@ -71,6 +71,9 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
     ...(panelFilters.dateFrom || panelFilters.dateTo ? [{ id: 'date', label: `${received ? 'Получено' : 'Возврат'}: ${formatRange(panelFilters.dateFrom, panelFilters.dateTo)}`, onRemove: () => change({ dateFrom: '', dateTo: '' }) }] : [])
   ];
   const renderPanel = (hideTitle: boolean) => <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clear}>
+    {received && suppliers.length > 0 && <FilterSection title="Поставщик" active={!!panelFilters.supplier}>
+      <CheckboxGroup value={panelFilters.supplier} options={suppliers.map(value => ({ value, label: value }))} onChange={value => change({ supplier: value })} />
+    </FilterSection>}
     {decided
       ? null
       : received
@@ -78,9 +81,6 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
       : !transit && (facetData || data) && optionsFor(STATUS_OPTIONS, facets?.statuses, panelFilters.status).length > 0 && <FilterSection title="Статус Ozon" active={!!panelFilters.status}><CheckboxGroup value={panelFilters.status} options={optionsFor(STATUS_OPTIONS, facets?.statuses, panelFilters.status)} onChange={value => change({ status: value })} /></FilterSection>}
     {received && (facetData || data) && optionsFor(REVIEW_OPTIONS, facets?.reviews, panelFilters.review).length > 0 && <FilterSection title="Разбор" active={!!panelFilters.review}><CheckboxGroup value={panelFilters.review} options={optionsFor(REVIEW_OPTIONS, facets?.reviews, panelFilters.review)} onChange={value => change({ review: value })} /></FilterSection>}
     {shelf && <FilterSection title="Состояние" active={!!panelFilters.stock}><CheckboxGroup value={panelFilters.stock} options={STOCK_OPTIONS} onChange={value => change({ stock: value })} /></FilterSection>}
-    {received && suppliers.length > 0 && <FilterSection title="Поставщик" active={!!panelFilters.supplier}>
-      <CheckboxGroup value={panelFilters.supplier} options={suppliers.map(value => ({ value, label: value }))} onChange={value => change({ supplier: value })} />
-    </FilterSection>}
     {cabinets.length > 0 && <FilterSection title="Кабинет" active={!!panelFilters.clientId}>
       <CheckboxGroup value={panelFilters.clientId} options={cabinets.map(c => ({ value: String(c.id), label: c.name }))} onChange={value => change({ clientId: value })} />
     </FilterSection>}
