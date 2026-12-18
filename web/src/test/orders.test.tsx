@@ -106,7 +106,7 @@ describe('Список заказов', () => {
     renderApp('/orders');
 
     await screen.findByRole('row', { name: /Заказ 0123-0001-1/ });
-    expect(screen.queryByRole('button', { name: /Принят|Отгрузить/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Принять|Отгрузить/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Этикетка/ })).not.toBeInTheDocument();
   });
 
@@ -121,17 +121,17 @@ describe('Список заказов', () => {
     expect(within(yandex).queryByRole('button', { name: /Отгрузить|Этикетка/ })).not.toBeInTheDocument();
   });
 
-  it('кнопку статуса выбирает сервер: «Принят», «Отгрузить» или никакой', async () => {
+  it('кнопку статуса выбирает сервер: «Принять», «Отгрузить» или никакой', async () => {
     ordersApi(PARTNER_FULL, [order(1, { statusAction: 'accept' }), order(2, { statusAction: 'ship' }), order(3, { statusAction: null }), order(4, { marketplace: 'YANDEX', statusAction: 'accept' })]);
     renderApp('/orders');
 
     await screen.findByRole('row', { name: /Заказ 0123-0001-1/ });
-    expect(within(row(1)).getByRole('button', { name: 'Принят' })).toBeEnabled();
+    expect(within(row(1)).getByRole('button', { name: 'Принять' })).toBeEnabled();
     expect(within(row(1)).queryByRole('button', { name: 'Отгрузить' })).not.toBeInTheDocument();
     expect(within(row(2)).getByRole('button', { name: 'Отгрузить' })).toBeEnabled();
-    expect(within(row(3)).queryByRole('button', { name: /Принят|Отгрузить/ })).not.toBeInTheDocument();
+    expect(within(row(3)).queryByRole('button', { name: /Принять|Отгрузить/ })).not.toBeInTheDocument();
     // статус Studio2 ведётся и у заказов других маркетплейсов, этикетка — только у Ozon
-    expect(within(row(4)).getByRole('button', { name: 'Принят' })).toBeInTheDocument();
+    expect(within(row(4)).getByRole('button', { name: 'Принять' })).toBeInTheDocument();
     expect(within(row(4)).queryByRole('button', { name: /Этикетка/ })).not.toBeInTheDocument();
   });
 
@@ -441,7 +441,7 @@ describe('Карточка заказа и фото', () => {
   });
 });
 
-describe('Статус Studio2: «Принят» → «Отгрузить»', () => {
+describe('Статус Studio2: «Принять» → «Отгрузить»', () => {
   const details = (o: ReturnType<typeof order>) => json({ order: o, deliveryCity: null, barcode: null, comment: null, lastStatusChangeDate: null, scanit: null });
 
   it('просит подтверждение, и до подтверждения ничего не уходит на сервер', async () => {
@@ -449,7 +449,7 @@ describe('Статус Studio2: «Принят» → «Отгрузить»', ()
     const calls = ordersApi(PARTNER_FULL, [order(1, { statusAction: 'accept' })]);
     renderApp('/orders');
 
-    await user.click(within(await screen.findByRole('row', { name: /Заказ 0123-0001-1/ })).getByRole('button', { name: 'Принят' }));
+    await user.click(within(await screen.findByRole('row', { name: /Заказ 0123-0001-1/ })).getByRole('button', { name: 'Принять' }));
     const dialog = await screen.findByRole('dialog', { name: 'Принять заказ?' });
     expect(dialog).toHaveTextContent('получит статус «Принят на складе»');
     // Партнёр не видит внутреннюю систему: ни в диалоге, ни на странице, ни в подсказках кнопок.
@@ -483,10 +483,10 @@ describe('Статус Studio2: «Принят» → «Отгрузить»', ()
     expect(href.searchParams.get('search')).toBe(current.article);
     expect(within(row(2)).queryByText(/На полке|В резерве/)).not.toBeInTheDocument();
 
-    await user.click(within(row(1)).getByRole('button', { name: 'Принят' }));
+    await user.click(within(row(1)).getByRole('button', { name: 'Принять' }));
     const dialog = await screen.findByRole('dialog', { name: 'Принять заказ?' });
     expect(dialog).toHaveTextContent('На вашей полке есть 2 шт. с этим артикулом: они будут зарезервированы под заказ');
-    await user.click(within(dialog).getByRole('button', { name: 'Принят' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Принять' }));
 
     expect(await screen.findByText('Статус: Принят на складе. Зарезервировано на полке: 2 шт.')).toBeInTheDocument();
     expect(within(row(1)).getByText('В резерве: 2 шт.')).toBeInTheDocument();
@@ -499,7 +499,7 @@ describe('Статус Studio2: «Принят» → «Отгрузить»', ()
     expect(within(row(1)).queryByText(/На полке:/)).not.toBeInTheDocument();
   });
 
-  it('цепочка: «Принят» → «Отгрузить» (собирает отправление в Ozon) → кнопки нет; ответ сервера сразу в строке', async () => {
+  it('цепочка: «Принять» → «Отгрузить» (собирает отправление в Ozon) → кнопки нет; ответ сервера сразу в строке', async () => {
     const user = userEvent.setup();
     let current = order(1, { statusAction: 'accept' });
     const calls = ordersApi(PARTNER_FULL, [current], {
@@ -511,8 +511,8 @@ describe('Статус Studio2: «Принят» → «Отгрузить»', ()
     });
     renderApp('/orders');
 
-    await user.click(within(await screen.findByRole('row', { name: /Заказ 0123-0001-1/ })).getByRole('button', { name: 'Принят' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Принять заказ?' })).getByRole('button', { name: 'Принят' }));
+    await user.click(within(await screen.findByRole('row', { name: /Заказ 0123-0001-1/ })).getByRole('button', { name: 'Принять' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Принять заказ?' })).getByRole('button', { name: 'Принять' }));
 
     expect(await screen.findByText('Заказ 0123-0001-1 принят')).toBeInTheDocument();
     expect(screen.getByText('Статус: Принят на складе.')).toBeInTheDocument();
@@ -527,7 +527,7 @@ describe('Статус Studio2: «Принят» → «Отгрузить»', ()
     expect(await screen.findByText('Заказ 0123-0001-1 отгружен')).toBeInTheDocument();
     expect(screen.getByText('Статус: Принят на складе. Статус Ozon: Ожидает отгрузки.')).toBeInTheDocument();
     expect(within(row(1)).getByText('Отгружен партнёром')).toBeInTheDocument();
-    expect(within(row(1)).queryByRole('button', { name: /Принят|Отгрузить/ })).not.toBeInTheDocument();
+    expect(within(row(1)).queryByRole('button', { name: /Принять|Отгрузить/ })).not.toBeInTheDocument();
 
     const posts = calls.filter((c) => c.method === 'POST').map((c) => c.url);
     expect(posts).toEqual(['/partner-api/orders/1/status/accept', '/partner-api/orders/1/status/ship']);
@@ -585,13 +585,13 @@ describe('Статус Studio2: «Принят» → «Отгрузить»', ()
     });
     renderApp('/orders');
 
-    await user.click(within(await screen.findByRole('row', { name: /Заказ 0123-0001-1/ })).getByRole('button', { name: 'Принят' }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Принят' }));
+    await user.click(within(await screen.findByRole('row', { name: /Заказ 0123-0001-1/ })).getByRole('button', { name: 'Принять' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Принять' }));
 
     expect(await screen.findByText('Статус заказа уже изменился')).toBeInTheDocument();
     expect(screen.getByText('Заказ уже в статусе «Отгружен реализатором».')).toBeInTheDocument();
     expect(await within(row(1)).findByText('Отгружен реализатором')).toBeInTheDocument();
-    expect(within(row(1)).queryByRole('button', { name: /Принят|Отгрузить/ })).not.toBeInTheDocument();
+    expect(within(row(1)).queryByRole('button', { name: /Принять|Отгрузить/ })).not.toBeInTheDocument();
     expect(calls.some((c) => c.method === 'GET' && c.url === '/partner-api/orders/1')).toBe(true);
   });
 

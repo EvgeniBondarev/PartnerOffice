@@ -18,7 +18,7 @@ interface OrdersTableProps {
   /** Подгрузка следующей порции: скелетон добавляется внизу. */
   loadingMore?: boolean;
   partner: PartnerProfile | null;
-  /** false — без кнопок «Принят»/«Отгрузить» (раздел «Отправленные»). */
+  /** false — без кнопок «Принять»/«Отгрузить» (раздел «Отправленные»). */
   statusActions?: boolean;
   busy: { id: number; kind: ActionKind } | null;
   onOpen: (order: OrderListItem) => void;

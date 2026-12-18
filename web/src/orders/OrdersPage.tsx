@@ -146,16 +146,21 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
   const valueChips = (id: 'statusId' | 'ozonStatus' | 'warehouseId' | 'clientId' | 'supplierId', title: string, name: (value: string) => string): FilterChip[] =>
     splitList(applied[id]).map((value) => ({ id: `${id}:${value}`, label: `${title}: ${name(value)}`, onRemove: () => pick({ [id]: toggleValue(applied[id], value) }) }));
   const chips: FilterChip[] = [
+    ...valueChips('supplierId', 'Поставщик', (value) => nameOf(filterOptions?.suppliers, value)),
     ...valueChips('statusId', 'Внутренний статус', (value) => nameOf(filterOptions?.statuses, value)),
     ...valueChips('ozonStatus', 'Статус маркетплейса', (value) => value),
     ...valueChips('warehouseId', 'Склад', (value) => nameOf(filterOptions?.warehouses, value)),
     ...valueChips('clientId', 'Клиент', (value) => nameOf(filterOptions?.clients, value)),
-    ...valueChips('supplierId', 'Поставщик', (value) => nameOf(filterOptions?.suppliers, value)),
     ...(applied.from || applied.to ? [{ id: 'date', label: `Дата заказа: ${formatRange(applied.from, applied.to)}`, onRemove: () => pick({ from: '', to: '' }) }] : [])
   ];
   const toRadio = (items: Array<{ id: number; name: string }> = []) => items.map((item) => ({ value: String(item.id), label: item.name }));
   const renderPanel = (hideTitle: boolean) => (
     <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clearFilters}>
+      {(filterOptions?.suppliers?.length ?? 0) > 0 && (
+        <FilterSection title="Поставщик" active={!!applied.supplierId} defaultOpen={!hideTitle || !!applied.supplierId}>
+          <CheckboxGroup value={applied.supplierId} options={toRadio(filterOptions?.suppliers)} onChange={(supplierId) => pick({ supplierId })} />
+        </FilterSection>
+      )}
       {(filterOptions?.statuses.length ?? 0) > 0 && (
         <FilterSection title="Внутренний статус" active={!!applied.statusId} defaultOpen={!hideTitle || !!applied.statusId}>
           <CheckboxGroup
@@ -178,11 +183,6 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
       {(filterOptions?.clients.length ?? 0) > 0 && (
         <FilterSection title="Клиент" active={!!applied.clientId} defaultOpen={!hideTitle || !!applied.clientId}>
           <CheckboxGroup value={applied.clientId} options={toRadio(filterOptions?.clients)} onChange={(clientId) => pick({ clientId })} />
-        </FilterSection>
-      )}
-      {(filterOptions?.suppliers?.length ?? 0) > 0 && (
-        <FilterSection title="Поставщик" active={!!applied.supplierId} defaultOpen={!hideTitle || !!applied.supplierId}>
-          <CheckboxGroup value={applied.supplierId} options={toRadio(filterOptions?.suppliers)} onChange={(supplierId) => pick({ supplierId })} />
         </FilterSection>
       )}
       <DateFilterSection defaultOpen={!hideTitle || !!(applied.from || applied.to)} title="Дата заказа" from={applied.from} to={applied.to} onChange={(from, to) => pick({ from, to })} />

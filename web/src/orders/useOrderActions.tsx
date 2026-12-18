@@ -43,7 +43,7 @@ const STATUS_TEXT: Record<StatusAction, { title: string; target: string; done: s
 const BLOB_LIFETIME_MS = 10 * 60 * 1000;
 
 /**
- * Действия над заказом: смена статуса Studio2 («Принят» → «Отгрузить») и печать этикетки Ozon ([данные экземпляров и страна] → печать).
+ * Действия над заказом: смена статуса Studio2 («Принять» → «Отгрузить») и печать этикетки Ozon ([данные экземпляров и страна] → печать).
  * Хук держит диалоги и состояние «выполняется»; страница показывает результат в сообщении над таблицей.
  */
 export function useOrderActions({ onNotice, onChanged, onUpdated, onReturned }: Options) {
