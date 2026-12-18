@@ -242,7 +242,7 @@ describe('Фильтры и подгрузка', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Поиск по заказам' }), 'BX1=HSH');
     await waitFor(() => expect(last().get('search')).toBe('BX1=HSH'));
     await user.click(within(screen.getByRole('group', { name: 'Внутренний статус' })).getByRole('checkbox', { name: /Принят на складе/ }));
-    await user.click(within(screen.getByRole('group', { name: 'Склад' })).getByRole('checkbox', { name: 'Москва' }));
+    await user.click(within(screen.getByRole('group', { name: 'Склад' })).getByRole('checkbox', { name: /Москва/ }));
     await waitFor(() => {
       expect(last().get('statusId')).toBe('21');
       expect(last().get('warehouseId')).toBe('1');
@@ -301,8 +301,11 @@ describe('Фильтры и подгрузка', () => {
     expect(within(row(2)).getByText('—')).toBeInTheDocument();
 
     const group = screen.getByRole('group', { name: 'Поставщик' });
-    await user.click(within(group).getByRole('checkbox', { name: 'Автоевро' }));
-    await user.click(within(group).getByRole('checkbox', { name: 'Берг' }));
+    // у каждого поставщика свой счётчик заказов
+    expect(within(group).getByRole('checkbox', { name: /Автоевро/ }).closest('label')).toHaveTextContent('Автоевро3');
+    expect(within(group).getByRole('checkbox', { name: /Берг/ }).closest('label')).toHaveTextContent('Берг2');
+    await user.click(within(group).getByRole('checkbox', { name: /Автоевро/ }));
+    await user.click(within(group).getByRole('checkbox', { name: /Берг/ }));
     await waitFor(() => expect(last().get('supplierId')).toBe('5,7'));
     expect(within(screen.getByRole('list', { name: 'Выбранные фильтры' })).getByText('Поставщик: Берг')).toBeInTheDocument();
 

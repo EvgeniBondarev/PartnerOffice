@@ -90,9 +90,10 @@ export const ordersPage = (items: OrderListItem[], total = items.length, page = 
 export const EMPTY_FILTERS_RESPONSE = json({
   statuses: [{ id: 1, name: 'Новый', count: 3 }, { id: 21, name: 'Принят на складе', count: 2 }, { id: 24, name: 'Отгружен реализатором', count: 0 }],
   ozonStatuses: ['Ожидает сборки', 'Доставляется'],
-  warehouses: [{ id: 1, name: 'Москва' }],
-  clients: [{ id: 1, name: 'Interparts RU' }],
-  suppliers: [{ id: 5, name: 'Автоевро' }, { id: 7, name: 'Берг' }]
+  ozonStatusCounts: { 'Ожидает сборки': 4, 'Доставляется': 1 },
+  warehouses: [{ id: 1, name: 'Москва', count: 5 }],
+  clients: [{ id: 1, name: 'Interparts RU', count: 5 }],
+  suppliers: [{ id: 5, name: 'Автоевро', count: 3 }, { id: 7, name: 'Берг', count: 2 }]
 });
 
 /** Минимальный набор ответов для открытой страницы заказов под партнёром с заданными правами. */
