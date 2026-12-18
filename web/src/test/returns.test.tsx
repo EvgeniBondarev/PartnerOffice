@@ -278,14 +278,17 @@ describe('Возвраты', () => {
       '/partner-api/returns?*': () => json({ ...received({ supplier: 'АвтоДеталь' }), items: [
         { key: 'fbs:1:12', return_type: 'fbs', id: 12, client_id: '1', name: 'Товар А', status_name: 'Получен', qty: 1, supplier: 'АвтоДеталь' },
         { key: 'fbs:1:13', return_type: 'fbs', id: 13, client_id: '1', name: 'Товар Б', status_name: 'Получен', qty: 1, supplier: 'Мотор' }
-      ], total: 2, suppliers: ['АвтоДеталь', 'Мотор', 'Другой'] })
+      ], total: 2, suppliers: ['АвтоДеталь', 'Мотор', 'Другой'], supplier_counts: { 'АвтоДеталь': 7, 'Мотор': 3, 'Другой': 1 } })
     });
     renderApp('/returns/received');
     await screen.findByText('Товар Б');
     const user = userEvent.setup();
     const group = screen.getByRole('group', { name: 'Поставщик' });
-    expect(within(group).getByRole('checkbox', { name: 'Другой' })).toBeInTheDocument();
-    await user.click(within(group).getByRole('checkbox', { name: 'АвтоДеталь' }));
+    expect(within(group).getByRole('checkbox', { name: /Другой/ })).toBeInTheDocument();
+    // рядом с каждым поставщиком — сколько у него возвратов на вкладке
+    expect(within(group).getByRole('checkbox', { name: /АвтоДеталь/ }).closest('label')).toHaveTextContent('АвтоДеталь7');
+    expect(within(group).getByRole('checkbox', { name: /Мотор/ }).closest('label')).toHaveTextContent('Мотор3');
+    await user.click(within(group).getByRole('checkbox', { name: /АвтоДеталь/ }));
     await waitFor(() => expect(calls.some(call => new URL(call.url, 'http://test').searchParams.get('supplier') === 'АвтоДеталь')).toBe(true));
     expect(screen.getByText('Поставщик: АвтоДеталь')).toBeInTheDocument();
   });
