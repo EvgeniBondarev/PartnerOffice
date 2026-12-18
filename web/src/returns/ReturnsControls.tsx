@@ -50,6 +50,7 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
   const facets = facetData?.facets;
   const cabinets = facetData?.cabinets ?? data?.cabinets ?? [];
   const suppliers = facetData?.suppliers ?? supplierNames;
+  const supplierCounts = facetData?.supplier_counts ?? data?.supplier_counts;
   const optionsFor = (options: { value: string; label: string }[], available: string[] | undefined, selected: string) =>
     available ? options.filter(option => available.includes(option.value) || splitList(selected).includes(option.value)) : options;
   const label = (options: { value: string; label: string }[], value: string) => options.find(option => option.value === value)?.label ?? value;
@@ -72,7 +73,7 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
   ];
   const renderPanel = (hideTitle: boolean) => <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clear}>
     {received && suppliers.length > 0 && <FilterSection title="Поставщик" active={!!panelFilters.supplier}>
-      <CheckboxGroup value={panelFilters.supplier} options={suppliers.map(value => ({ value, label: value }))} onChange={value => change({ supplier: value })} />
+      <CheckboxGroup value={panelFilters.supplier} options={suppliers.map(value => ({ value, label: value, count: supplierCounts?.[value] }))} onChange={value => change({ supplier: value })} />
     </FilterSection>}
     {decided
       ? null
