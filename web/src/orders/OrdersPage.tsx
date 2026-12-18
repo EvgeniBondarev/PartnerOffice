@@ -153,7 +153,7 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
     ...valueChips('clientId', 'Клиент', (value) => nameOf(filterOptions?.clients, value)),
     ...(applied.from || applied.to ? [{ id: 'date', label: `Дата заказа: ${formatRange(applied.from, applied.to)}`, onRemove: () => pick({ from: '', to: '' }) }] : [])
   ];
-  const toRadio = (items: Array<{ id: number; name: string }> = []) => items.map((item) => ({ value: String(item.id), label: item.name }));
+  const toRadio = (items: Array<{ id: number; name: string; count?: number }> = []) => items.map((item) => ({ value: String(item.id), label: item.name, count: item.count }));
   const renderPanel = (hideTitle: boolean) => (
     <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clearFilters}>
       {(filterOptions?.suppliers?.length ?? 0) > 0 && (
@@ -172,7 +172,7 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
       )}
       {(filterOptions?.ozonStatuses?.length ?? 0) > 0 && (
         <FilterSection title="Статус маркетплейса" active={!!applied.ozonStatus} defaultOpen={!hideTitle || !!applied.ozonStatus}>
-          <CheckboxGroup value={applied.ozonStatus} options={(filterOptions?.ozonStatuses ?? []).map(name => ({ value: name, label: name }))} onChange={(ozonStatus) => pick({ ozonStatus })} />
+          <CheckboxGroup value={applied.ozonStatus} options={(filterOptions?.ozonStatuses ?? []).map(name => ({ value: name, label: name, count: filterOptions?.ozonStatusCounts?.[name] }))} onChange={(ozonStatus) => pick({ ozonStatus })} />
         </FilterSection>
       )}
       {(filterOptions?.warehouses.length ?? 0) > 0 && (

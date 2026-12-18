@@ -3,7 +3,7 @@ import { request, requestFile } from './client';
 export interface FilterOption {
   id: number;
   name: string;
-  /** Сколько видимых партнёру заказов в этом значении (для статусов). Старый сервер поле не отдаёт. */
+  /** Сколько видимых партнёру заказов в этом значении. Старый сервер поле не отдаёт. */
   count?: number;
 }
 
@@ -13,6 +13,8 @@ export interface OrderFilters {
   groupCounts?: { work: number; sent: number; ready: number };
   /** Статусы маркетплейса (Ozon) среди видимых партнёру заказов. */
   ozonStatuses?: string[];
+  /** Сколько видимых партнёру заказов с каждым статусом маркетплейса (ключ — название). Старый сервер поле не отдаёт. */
+  ozonStatusCounts?: Record<string, number>;
   warehouses: FilterOption[];
   clients: FilterOption[];
   /** Поставщики среди видимых партнёру заказов. Старый сервер поле не отдаёт. */
