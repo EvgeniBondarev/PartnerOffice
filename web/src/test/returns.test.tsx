@@ -205,6 +205,23 @@ describe('Возвраты', () => {
     expect(history.closest('.pa-returns__status-box')).toBeNull();
   });
 
+  it('«Возврат на склад»: в истории видны шаги перемещения', async () => {
+    const row = { key: 'fbo:1:13', return_type: 'fbo', id: 13, client_id: '1', name: 'Трос STELLOX', qty: 1,
+      decision: { outcome: 'us', status: 'transfer_accepted', status_name: 'Перемещение принято', warehouse: 'Основной склад M1' },
+      history: [{ when: '23.12.2026 13:27', kind: 'transfer', text: '**Перемещение создано** [[№НФY1-005698]] на склад {{Основной склад M1}}' },
+        { when: '23.12.2026 13:43', kind: 'transfer', text: '**Перемещение отправлено**: трек-номер [[T-1]]' }] };
+    mockApi({
+      '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4] }),
+      '/partner-api/returns?*': () => json({ items: [row], total: 1, page: 1, page_size: 50, snapshot_at: null, partial: false })
+    });
+    renderApp('/returns/warehouse');
+    await userEvent.click(await screen.findByRole('button', { name: 'История позиции' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Перемещение')).toHaveClass('pa-hist--transfer');
+    expect(within(dialog).getByText('Перемещение отправлено').closest('tr')).toHaveClass('pa-hist--transfer');
+    expect(within(dialog).getByText('T-1')).toBeInTheDocument();
+  });
+
   it('строка без новых полей показывается как раньше, без истории', async () => {
     mockApi({
       '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4] }),
