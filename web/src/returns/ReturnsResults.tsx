@@ -18,6 +18,7 @@ import type { ReturnsSection } from './useReturnsQuery';
 import { GiveoutDialog, GiveoutThumbnail, useGiveouts } from './Giveout';
 import { DefectPhotos } from './DefectPhotos';
 import { AcceptTransferDialog } from './AcceptTransferDialog';
+import { ShipTransferDialog } from './ShipTransferDialog';
 import emptyIllustration from '../assets/illustrations/returns-empty.webp';
 
 const TH = 'po-table-cell-base__cell po-table-cell-base__th ozi-table-400-true po-table-cell-base__size-500 po-table-cell-base__vertical-align-top po-table-cell-base__bottomBorder po-table-cell-base__horizontal-align-left';
@@ -64,9 +65,10 @@ type Props = {
   loadedSearch: string; onClearSearch: () => void;
   hasMore: boolean; observable: boolean; scrollRef: RefObject<HTMLDivElement | null>;
   sentinelRef: RefObject<HTMLDivElement | null>; loadMore: () => void;
-  onTransferAccepted: (number: string) => void; refresh: () => void;
+  onTransferAccepted: (number: string) => void; onTransferShipped: () => void; refresh: () => void;
 };
-export function ReturnsResults({ section, canWork, phone, data, items, loading, error, retryList, scanResult, ttnError, markError, saving, ttnBusy, downloadTtn, mark, highlighted, searching, loadingMore, moreError, reviewNotice, loadedSearch, onClearSearch, hasMore, observable, scrollRef, sentinelRef, loadMore, onTransferAccepted, refresh }: Props) {
+export function ReturnsResults({ section, canWork, phone, data, items, loading, error, retryList, scanResult, ttnError, markError, saving, ttnBusy, downloadTtn, mark, highlighted, searching, loadingMore, moreError, reviewNotice, loadedSearch, onClearSearch, hasMore, observable, scrollRef, sentinelRef, loadMore, onTransferAccepted, onTransferShipped, refresh }: Props) {
+  const [shipping, setShipping] = useState<ReturnRow | null>(null);
   const [accepting, setAccepting] = useState<ReturnRow | null>(null);
   const [image, setImage] = useState<{ url: string; alt: string } | null>(null);
   const [expandedUnits, setExpandedUnits] = useState<Set<string>>(new Set());
@@ -135,9 +137,21 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   const outboundTtn = (row: ReturnRow) => row.decision?.ttn
     ? <Button variant="secondary" size={400} disabled={!!row.key && ttnBusy.includes(row.key)} onClick={() => downloadTtn(row)}>Скачать ТТН</Button>
     : <span className="pa-sub">—</span>;
+  /** Как едет товар: пометка отправителя, её видят обе стороны перемещения. */
+  const shipmentNote = (row: ReturnRow) => {
+    const shipment = row.decision?.shipment;
+    return shipment ? <div className="pa-ship-note">
+      <div>Отправлено{shipment.at ? ` ${formatUtcDateTime(shipment.at)}` : ''}</div>
+      {shipment.track && <div>Трек-номер: <CopyValue value={shipment.track} label="трек-номер" /></div>}
+      {shipment.transport && <div>Транспорт: {shipment.transport}</div>}
+      {shipment.comment && <div>{shipment.comment}</div>}
+    </div> : null;
+  };
   /** Под статусом — пометка строки: так видно, что возврат разобран системой, а не сотрудником. */
   const outboundStatus = (row: ReturnRow) => <><Badge kind={OUTBOUND_STATUS_KINDS[row.decision?.status ?? ''] ?? 'secondary neutral'}>{row.decision?.status_name || '—'}</Badge>
     {row.comment ? <div className="pa-sub">{row.comment}</div> : null}
+    {warehouse && shipmentNote(row)}
+    {warehouse && canWork && row.decision?.can_ship && row.key && !row.unitOf ? <div className="pa-returns__accept"><Button variant={row.decision.shipment ? 'action-secondary' : undefined} size={400} onClick={() => setShipping(row)}>{row.decision.shipment ? 'Изменить' : 'Отправить'}</Button></div> : null}
     {warehouse && canWork && row.decision?.can_accept && row.key && !row.unitOf ? <div className="pa-returns__accept"><Button size={400} onClick={() => setAccepting(row)}>Принять</Button></div> : null}</>;
   const shelfWarehouse = (row: ReturnRow) => row.decision?.warehouse || '—';
   const shelfMoved = (row: ReturnRow) => <>{row.decision?.onec?.number ? <CopyValue value={row.decision.onec.number} label="номер документа 1С">{`№${row.decision.onec.number}`}</CopyValue> : '—'}
@@ -244,6 +258,8 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
               </tr>), ...(loadingMore ? skeletonRows(3, hasMark) : [])]}</tbody></table></div>{listEnd}</div>)}
         {phone && !loading && items.length > 0 && listEnd}
     {giveoutId !== null && giveouts.items[giveoutId]?.enabled && <GiveoutDialog id={giveoutId} name={cabinets.find(c => c.id === giveoutId)?.name ?? 'Ozon'} data={giveouts.items[giveoutId]!} canWork={canWork} reload={giveouts.reload} onClose={() => setGiveoutId(null)} />}
+    {shipping && <ShipTransferDialog row={shipping} onClose={() => setShipping(null)} onStale={refresh}
+      onShipped={() => { setShipping(null); onTransferShipped(); }} />}
     {accepting && <AcceptTransferDialog row={accepting} onClose={() => setAccepting(null)} onStale={refresh}
       onAccepted={number => { setAccepting(null); onTransferAccepted(number); }} />}
     {image && <Lightbox src={ozonImage(image.url, 800) ?? image.url} fallbackSrc={image.url} alt={image.alt} onClose={() => setImage(null)} />}

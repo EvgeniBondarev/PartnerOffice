@@ -1353,6 +1353,58 @@ describe('Возвраты', () => {
       });
     });
 
+    describe('отправка перемещения', () => {
+      const outgoing = (decision = {}) => outboundRow({ key: 'fbo:9:1', name: 'Болт головки блока' }, { outcome: 'us', status: 'transfer_created', status_name: 'Перемещение создано',
+        warehouse: 'Основной склад M1', doc_number: null, ttn: null, onec: { number: 'НФУ1-005695' }, can_ship: true, positions: 3, ...decision });
+      const shipment = { track: 'CDEK-1', transport: 'Газель А123', comment: null, at: '2026-12-23T10:00:00' };
+      const open = async (row = outgoing(), permissions = [4, 5]) => {
+        let current = row;
+        const calls = mockApi({
+          '/partner-api/auth/me': () => json({ id: 2, name: 'РБ', email: null, permissions }),
+          'POST /partner-api/returns/ship-transfer': () => { current = outgoing({ shipment }); return json({ shipped: ['fbo:9:1'] }); },
+          '/partner-api/returns?*': () => json(outboundPage([current]))
+        });
+        renderApp('/returns/warehouse');
+        await screen.findByText('Болт головки блока');
+        return calls;
+      };
+
+      it('форма: пустую не отправляет, данные уходят на весь документ и видны в строке', async () => {
+        const calls = await open();
+        await userEvent.click(screen.getByRole('button', { name: 'Отправить' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Отправить на склад' });
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Отправить' }));
+        expect(within(dialog).getByText('Заполните хотя бы одно поле.')).toBeInTheDocument();
+        await userEvent.type(within(dialog).getByLabelText('Трек-номер'), ' CDEK-1');
+        await userEvent.type(within(dialog).getByLabelText('Машина или перевозчик'), 'Газель А123');
+        expect(within(dialog).getByRole('checkbox')).toBeChecked();
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Отправить' }));
+        expect(await screen.findByText('Транспорт: Газель А123')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Изменить' })).toBeInTheDocument();
+        const sent = calls.filter(call => call.url.includes('ship-transfer'));
+        expect(sent.map(call => call.body)).toEqual([{ keys: ['fbo:9:1'], track: 'CDEK-1', transport: 'Газель А123', comment: '', wholeDocument: true }]);
+      });
+
+      it('получатель видит пометку, но не кнопку отправки', async () => {
+        await open(outgoing({ can_ship: null, incoming: true, can_accept: true, shipment }));
+        expect(screen.getByText('Транспорт: Газель А123')).toBeInTheDocument();
+        expect(screen.getByText(/CDEK-1/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Отправить|Изменить/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Принять' })).toBeInTheDocument();
+      });
+
+      it('при правке «весь документ» выключен; без права кнопки нет', async () => {
+        await open(outgoing({ shipment }));
+        await userEvent.click(screen.getByRole('button', { name: 'Изменить' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Изменить данные отправки' });
+        expect(within(dialog).getByLabelText('Трек-номер')).toHaveValue('CDEK-1');
+        expect(within(dialog).getByRole('checkbox')).not.toBeChecked();
+        cleanup();
+        await open(outgoing(), [4]);
+        expect(screen.queryByRole('button', { name: 'Отправить' })).not.toBeInTheDocument();
+      });
+    });
+
     it('вкладки: В пути, Ждёт получения, Получено, Полка, Возврат поставщику, Возврат на склад; «К отправке» больше нет', async () => {
       mockApi({
         '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4] }),

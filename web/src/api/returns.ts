@@ -13,11 +13,16 @@ export interface ReturnRow {
   review?: 'queue' | null;
   decision?: { outcome?: string; status?: string; status_name?: string | null; status_at?: string | null; warehouse?: string | null; doc_number?: string | null; ttn?: { name: string; size: number } | null; onec?: { number?: string | null; at?: string | null }; partner_ack_at?: string | null; reservations?: ShelfReservation[] | null;
     /** Перемещение идёт на склад этого партнёра: откуда, можно ли принять и сколько позиций в документе 1С (он проводится целиком). */
-    incoming?: boolean | null; can_accept?: boolean | null; from?: string | null; positions?: number | null };
+    incoming?: boolean | null; can_accept?: boolean | null; from?: string | null; positions?: number | null;
+    /** Товар у этого партнёра: он указывает, как отправил его; пометку видят обе стороны. */
+    can_ship?: boolean | null; shipment?: ReturnShipment | null };
   mark?: string; defect?: boolean; missort?: boolean; comment?: string; marked_by?: string;
   units?: ReturnRow[]; unitOf?: string; schema?: string[] | null; supplier?: string | null;
   pair?: ReturnPair | null; history?: ReturnEvent[] | null;
 }
+
+/** Как отправлен товар по перемещению. */
+export interface ReturnShipment { track?: string | null; transport?: string | null; comment?: string | null; at?: string | null }
 
 /** Резерв позиции «Полки» под заказ партнёра: reserved — «В резерве», written_off — «Списан» (заказ отправлен или штуки уже нет на складе в 1С: source «onec», заказа нет). */
 export interface ShelfReservation { order_id: number; posting_number?: string | null; qty: number; state: 'reserved' | 'written_off'; state_name?: string | null; at?: string | null; source?: 'onec' | null }
@@ -89,6 +94,11 @@ export async function markReturns(keys: string[], patch: MarkPatch, operationId:
 /** «Принять» перемещение на склад партнёра: сервер проводит документ 1С целиком, повтор безопасен. */
 export function acceptTransfer(keys: string[]): Promise<{ accepted?: string[]; numbers?: string[] }> {
   return request(`${ROOT}/accept-transfer`, { method: 'POST', body: JSON.stringify({ keys }) });
+}
+
+/** «Отправить» перемещение: `wholeDocument` — те же данные всем своим позициям документа 1С. Статус не меняется. */
+export function shipTransfer(keys: string[], shipment: { track: string; transport: string; comment: string }, wholeDocument: boolean): Promise<{ shipped?: string[] }> {
+  return request(`${ROOT}/ship-transfer`, { method: 'POST', body: JSON.stringify({ keys, ...shipment, wholeDocument }) });
 }
 
 /** `created: false` means the server already stored this client id (a retry that had actually succeeded). */
