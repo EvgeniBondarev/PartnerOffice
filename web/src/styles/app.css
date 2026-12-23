@@ -770,7 +770,7 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
 .pa-hist__code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; padding: 0 4px; border-radius: 4px; background: var(--ozi-bg-secondary-transparent); }
 .pa-hist__place { font-weight: 600; color: var(--k, var(--ozi-text-action)); }
 .pa-hist--ozon { --k: #2a78d6; } .pa-hist--stock { --k: #d99a00; } .pa-hist--fbo { --k: #8b5cf6; }
-.pa-hist--us { --k: #17a34a; } .pa-hist--warn { --k: #d03b3b; }
+.pa-hist--us { --k: #17a34a; } .pa-hist--warn { --k: #d03b3b; } .pa-hist--transfer { --k: var(--ozi-text-warning); }
 @media (max-width: 600px) { .pa-hist__when { width: auto; white-space: normal; } }
 /* «Ждёт получения», «В пути», «Получено»: товар и «Приёмка» в «Ждёт получения» забирают остаток (ширина шапки не задана) */
 .pa-list .pa-table--main .pa-col-product { width: 22%; }

@@ -81,6 +81,7 @@ const KIND: Record<string, [string, string]> = {
   fbo: ['FBO', 'Сток Ozon и вывоз коробкой'],
   us: ['У вас', 'Выдача, приёмка'],
   warn: ['Внимание', 'Не принят'],
+  transfer: ['Перемещение', 'Возврат на склад: создано, отправлено, принято'],
 };
 
 const CLOCK = <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
