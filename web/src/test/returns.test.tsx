@@ -1308,6 +1308,51 @@ describe('Возвраты', () => {
       expect(within(row).queryByRole('button', { name: 'Скачать ТТН' })).not.toBeInTheDocument();
     });
 
+    describe('приёмка перемещения на склад партнёра', () => {
+      const incoming = (decision = {}) => outboundRow({ key: 'fbo:9:1', client_id: '999', name: 'Болт головки блока' }, { outcome: 'us', status: 'transfer_created', status_name: 'Перемещение создано',
+        warehouse: 'Основной склад M1', doc_number: null, ttn: null, onec: { number: 'НФУ1-005695' }, incoming: true, can_accept: true, from: 'OZON BY', positions: 3, ...decision });
+      const open = async (accept: () => ReturnType<typeof json>, permissions = [4, 5]) => {
+        let row = incoming();
+        const calls = mockApi({
+          '/partner-api/auth/me': () => json({ id: 1, name: 'РФ', email: null, permissions }),
+          'POST /partner-api/returns/accept-transfer': () => { const response = accept(); if (response.status === 200) row = incoming({ status: 'transfer_accepted', status_name: 'Перемещение принято', can_accept: false }); return response; },
+          '/partner-api/returns?*': () => json(outboundPage([row]))
+        });
+        renderApp('/returns/warehouse');
+        await screen.findByText('Болт головки блока');
+        return calls;
+      };
+
+      it('«Принять»: подтверждение с числом позиций, запрос и новый статус', async () => {
+        const calls = await open(() => json({ accepted: ['fbo:9:1'], numbers: ['НФУ1-005695'] }));
+        expect(screen.getByText('Со склада «OZON BY»')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Принять' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Принять перемещение' });
+        expect(within(dialog).getByText(/ещё 2/)).toBeInTheDocument();
+        expect(calls.some(call => call.url.includes('accept-transfer'))).toBe(false);
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Принять' }));
+        expect(await screen.findByText('Перемещение принято')).toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Принять' })).not.toBeInTheDocument();
+        const call = calls.find(item => item.url.includes('accept-transfer'))!;
+        expect(call.body).toEqual({ keys: ['fbo:9:1'] });
+      });
+
+      it('отказ 1С виден в окне, статус не меняется', async () => {
+        await open(() => json({ error: '1С не провела перемещение: нет остатка' }, 409));
+        await userEvent.click(screen.getByRole('button', { name: 'Принять' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Принять перемещение' });
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Принять' }));
+        expect(await within(dialog).findByText('1С не провела перемещение: нет остатка')).toBeInTheDocument();
+        expect(screen.getByText('Перемещение создано')).toBeInTheDocument();
+      });
+
+      it('без права «Приём возвратов» кнопки нет', async () => {
+        await open(() => json({}), [4]);
+        expect(screen.queryByRole('button', { name: 'Принять' })).not.toBeInTheDocument();
+      });
+    });
+
     it('вкладки: В пути, Ждёт получения, Получено, Полка, Возврат поставщику, Возврат на склад; «К отправке» больше нет', async () => {
       mockApi({
         '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4] }),

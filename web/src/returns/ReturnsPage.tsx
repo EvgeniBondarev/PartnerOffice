@@ -158,7 +158,8 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
       reviewNotice={reviewNotice} loadedSearch={search} onClearSearch={() => { clear(); setSearchDraft(''); setSearch(''); }}
       ttnBusy={ttnBusy} downloadTtn={downloadTtn} mark={mark} highlighted={highlighted} searching={activeCount > 0 || !!search}
       loadingMore={loadingMore} moreError={moreError} hasMore={hasMore} observable={observable}
-      scrollRef={scrollRef} sentinelRef={sentinelRef} loadMore={loadMore} />
+      scrollRef={scrollRef} sentinelRef={sentinelRef} loadMore={loadMore} refresh={refreshQuietly}
+      onTransferAccepted={number => { setReviewNotice(`Перемещение${number ? ` №${number}` : ''} принято`); refreshQuietly(); }} />
     </ReturnsControls>
   </div>;
 }
