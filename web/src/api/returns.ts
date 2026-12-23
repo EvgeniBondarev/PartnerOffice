@@ -11,7 +11,9 @@ export interface ReturnRow {
   image_url?: string | null; batch_id?: string | null; ii_code?: string | null;
   onec?: { status: 'accepted' | 'processing' | 'none'; number?: string | null; at?: string | null };
   review?: 'queue' | null;
-  decision?: { outcome?: string; status?: string; status_name?: string | null; status_at?: string | null; warehouse?: string | null; doc_number?: string | null; ttn?: { name: string; size: number } | null; onec?: { number?: string | null; at?: string | null }; partner_ack_at?: string | null; reservations?: ShelfReservation[] | null };
+  decision?: { outcome?: string; status?: string; status_name?: string | null; status_at?: string | null; warehouse?: string | null; doc_number?: string | null; ttn?: { name: string; size: number } | null; onec?: { number?: string | null; at?: string | null }; partner_ack_at?: string | null; reservations?: ShelfReservation[] | null;
+    /** Перемещение идёт на склад этого партнёра: откуда, можно ли принять и сколько позиций в документе 1С (он проводится целиком). */
+    incoming?: boolean | null; can_accept?: boolean | null; from?: string | null; positions?: number | null };
   mark?: string; defect?: boolean; missort?: boolean; comment?: string; marked_by?: string;
   units?: ReturnRow[]; unitOf?: string; schema?: string[] | null; supplier?: string | null;
   pair?: ReturnPair | null; history?: ReturnEvent[] | null;
@@ -82,6 +84,11 @@ export async function markReturns(keys: string[], patch: MarkPatch, operationId:
     method: 'POST', body: JSON.stringify({ operationId, keys, ...patch })
   });
   return { results: response.results };
+}
+
+/** «Принять» перемещение на склад партнёра: сервер проводит документ 1С целиком, повтор безопасен. */
+export function acceptTransfer(keys: string[]): Promise<{ accepted?: string[]; numbers?: string[] }> {
+  return request(`${ROOT}/accept-transfer`, { method: 'POST', body: JSON.stringify({ keys }) });
 }
 
 /** `created: false` means the server already stored this client id (a retry that had actually succeeded). */
