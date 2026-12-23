@@ -148,7 +148,10 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
     </div> : null;
   };
   /** Под статусом — пометка строки: так видно, что возврат разобран системой, а не сотрудником. */
-  const outboundStatus = (row: ReturnRow) => <><Badge kind={OUTBOUND_STATUS_KINDS[row.decision?.status ?? ''] ?? 'secondary neutral'}>{row.decision?.status_name || '—'}</Badge>
+  /** Отправленное, но ещё не принятое перемещение. Своего статуса у решения нет: признак — данные отправки. */
+  const isShipped = (row: ReturnRow) => row.decision?.status === 'transfer_created' && Boolean(row.decision.shipment);
+  const outboundStatus = (row: ReturnRow) => <>{isShipped(row) ? <Badge kind="secondary warning">Перемещение отправлено</Badge>
+    : <Badge kind={OUTBOUND_STATUS_KINDS[row.decision?.status ?? ''] ?? 'secondary neutral'}>{row.decision?.status_name || '—'}</Badge>}
     {row.comment ? <div className="pa-sub">{row.comment}</div> : null}
     {warehouse && shipmentNote(row)}
     {warehouse && canWork && row.decision?.can_ship && row.key && !row.unitOf ? <div className="pa-returns__accept"><Button variant={row.decision.shipment ? 'action-secondary' : undefined} size={400} onClick={() => setShipping(row)}>{row.decision.shipment ? 'Изменить' : 'Отправить'}</Button></div> : null}
