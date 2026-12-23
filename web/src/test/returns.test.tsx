@@ -1380,6 +1380,8 @@ describe('Возвраты', () => {
         expect(within(dialog).getByRole('checkbox')).toBeChecked();
         await userEvent.click(within(dialog).getByRole('button', { name: 'Отправить' }));
         expect(await screen.findByText('Транспорт: Газель А123')).toBeInTheDocument();
+        expect(screen.getByText('Перемещение отправлено').closest('.po-badge__badge')).toHaveClass('po-badge__warning');
+        expect(screen.queryByText('Перемещение создано')).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Изменить' })).toBeInTheDocument();
         const sent = calls.filter(call => call.url.includes('ship-transfer'));
         expect(sent.map(call => call.body)).toEqual([{ keys: ['fbo:9:1'], track: 'CDEK-1', transport: 'Газель А123', comment: '', wholeDocument: true }]);
@@ -1389,8 +1391,16 @@ describe('Возвраты', () => {
         await open(outgoing({ can_ship: null, incoming: true, can_accept: true, shipment }));
         expect(screen.getByText('Транспорт: Газель А123')).toBeInTheDocument();
         expect(screen.getByText(/CDEK-1/)).toBeInTheDocument();
+        expect(screen.getByText('Перемещение отправлено')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Отправить|Изменить/ })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Принять' })).toBeInTheDocument();
+      });
+
+      it('после приёмки статус «Перемещение принято», пометка остаётся', async () => {
+        await open(outgoing({ can_ship: null, status: 'transfer_accepted', status_name: 'Перемещение принято', shipment }));
+        expect(screen.getByText('Перемещение принято')).toBeInTheDocument();
+        expect(screen.queryByText('Перемещение отправлено')).not.toBeInTheDocument();
+        expect(screen.getByText('Транспорт: Газель А123')).toBeInTheDocument();
       });
 
       it('при правке «весь документ» выключен; без права кнопки нет', async () => {
