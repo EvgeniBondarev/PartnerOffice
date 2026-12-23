@@ -734,6 +734,9 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
   font-size: 10px; font-weight: 700; line-height: 16px; vertical-align: 1px; color: #2a78d6; background: color-mix(in srgb, #2a78d6 12%, transparent); }
 /* Кнопка истории — в строке статуса Ozon, вровень с бейджем */
 .pa-returns__accept { margin-top: 8px; }
+.pa-ship-note { margin-top: 8px; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+.pa-ship-form { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.pa-ship-form__whole { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .pa-returns__status-box { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .pa-returns__status-box .pa-hist-btn { flex: none; }
 .pa-returns__link { font-size: 11px; font-weight: 600; border-radius: 5px; padding: 0 5px; cursor: help; }
