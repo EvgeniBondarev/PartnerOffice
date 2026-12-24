@@ -63,6 +63,8 @@ export function useReturnsData({ allowed, section, filters, partnerId, phone, cu
   const [counts, setCounts] = useState<Record<ReturnsSection, number | null>>(() => readCounts(partnerId) ?? EMPTY_COUNTS);
   useEffect(() => { rememberCounts(sessionEpoch.current, partnerId, counts); }, [partnerId, counts]);
   const quietRefresh = useRef(false);
+  /** Идёт загрузка со скелетоном, и её ещё никто не довёл до конца (успехом или ошибкой). */
+  const visibleLoad = useRef(false);
   /** Сервер сообщил reset: загруженные порции 2+ недействительны, список начинается с первой порции. */
   const resetRefresh = useRef(false);
   /** Основной список успешно загружен: только после этого допустимы запросы счётчиков по разделам (запасной путь без /counts). */
@@ -86,7 +88,9 @@ export function useReturnsData({ allowed, section, filters, partnerId, phone, cu
     // Фоновое обновление не прячет таблицу, не трогает подсказки и не показывает ошибку.
     // Оно перечитывает только первую порцию: порции 2+ остаются как были (иначе обновление превращалось бы в N запросов
     // и список «схлопывался» до первой порции). Сброс (reset) от сервера, наоборот, начинает список с первой порции.
-    const background = quietRefresh.current;
+    // Если фоновый запрос прерывает загрузку со скелетоном, он сам становится видимым: иначе прерванный запрос уже не снимет
+    // скелетон, а фоновый этого не делает, и строки не появятся никогда.
+    const background = quietRefresh.current && !visibleLoad.current;
     const reset = resetRefresh.current;
     quietRefresh.current = false; resetRefresh.current = false;
     const key = firstPageKey;
@@ -103,10 +107,11 @@ export function useReturnsData({ allowed, section, filters, partnerId, phone, cu
     listGeneration.current++; deltaController.current?.abort();
     listOk.current = false;
     if (hit) {
+      visibleLoad.current = false;
       shownKey.current = key; firstPageRows.current = hit.data.items;
       setData(hit.data); setItems(hit.items); pagesRef.current = hit.pagesLoaded; setPagesLoaded(hit.pagesLoaded);
       setLoading(false); setError(''); setMoreError(''); setLoadingMore(false);
-    } else if (!quiet) { setLoading(true); setError(''); setMoreError(''); setLoadingMore(false); }
+    } else if (!quiet) { visibleLoad.current = true; setLoading(true); setError(''); setMoreError(''); setLoadingMore(false); }
     else if (!keeping) setLoadingMore(false);
     listReturns(section, { page: 1, pageSize: PAGE_SIZE, filters, signal: controller.signal })
       .then(result => {
@@ -132,7 +137,7 @@ export function useReturnsData({ allowed, section, filters, partnerId, phone, cu
       .catch((err: unknown) => { if (!controller.signal.aborted && !quiet) setError(err instanceof Error ? err.message : 'Не удалось загрузить возвраты.'); })
       .finally(() => {
         if (controller.signal.aborted) return;
-        if (!quiet) setLoading(false);
+        if (!quiet) { visibleLoad.current = false; setLoading(false); }
         // Только успешный список разрешает отложенные запросы счётчиков: при 503 и прочих ошибках они ждут следующего успеха
         if (listOk.current) { runDeferredCounts.current?.(); runDeferredCounts.current = null; }
       });
@@ -220,6 +225,8 @@ export function useReturnsData({ allowed, section, filters, partnerId, phone, cu
     const refresh = (event?: Event) => {
       if (document.visibilityState !== 'visible' || savingNow.current) return;
       if (!event && streamAlive.current) return;
+      // Список ещё не пришёл: перезапуск того же запроса свежее не сделает, а при ответе дольше интервала не дал бы ему дойти.
+      if (visibleLoad.current) return;
       quietRefresh.current = true;
       setRetry(n => n + 1);
     };
