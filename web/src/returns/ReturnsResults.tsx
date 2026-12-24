@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { MarkPatch, ReturnPage, ReturnRow } from '../api/returns';
 import { ozonImage } from '../lib/images';
 import { formatDate, formatQuantity, formatUtcDateTime } from '../lib/format';
-import { Badge, type BadgeKind } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { CopyValue } from '../ui/CopyValue';
 import { EmptyState } from '../ui/EmptyState';
 import { Skeleton } from '../ui/Skeleton';
+import { StatusTag, type StatusTone } from '../ui/StatusTag';
 import { Informer } from '../ui/Informer';
 import { Lightbox } from '../ui/Lightbox';
 import { ProductImage } from '../orders/OrdersTable';
@@ -35,18 +35,18 @@ const DEFECT_COLUMNS: Column[] = [PRODUCT, POSTING, ['comment', 'Ваш комм
 const mainColumns = (waiting: boolean, hasMark: boolean): Column[] => [PRODUCT, POSTING, ['supplier', 'Поставщик'], ['ozon-status', 'Статус Ozon'], ['place', 'Пункт выдачи'],
   ...(waiting ? [['giveout', 'Штрихкод получения'] as const] : []), ['date', 'Дата'], ['qty', 'Кол-во'], ...(hasMark ? [['mark', 'Приёмка'] as const] : [])];
 /** Статусы решений «К отправке»: «Оформлен» ждёт отправки, остальные — движение товара уже произошло. */
-const OUTBOUND_STATUS_KINDS: Record<string, BadgeKind> = { registered: 'secondary warning', sent: 'primary success', transfer_created: 'secondary info', transfer_accepted: 'primary success', received: 'primary success' };
+const OUTBOUND_STATUS_TONES: Record<string, StatusTone> = { registered: 'warning', sent: 'success', transfer_created: 'info', transfer_accepted: 'success', received: 'success' };
 
 /** Строки-заглушки по форме настоящих: таблица не прыгает, когда приходят данные. */
 const skeletonRows = (count: number, hasMark: boolean) => Array.from({ length: count }, (_, i) => <tr key={`sk-${i}`} className="po-table-row__row" aria-hidden="true">
   <td className={`${TD} pa-col-product`}><div className="pa-returns__product"><Skeleton width={40} height={40} /><div className="pa-skeleton-stack"><Skeleton width="75%" height={16} /><Skeleton width="45%" height={12} /></div></div></td>
   <td className={TD}><div className="pa-skeleton-stack"><Skeleton width={130} height={16} /><Skeleton width={80} height={12} /></div></td>
   <td className={TD}><Skeleton width={90} height={16} /></td>
-  <td className={TD}><Skeleton width={110} height={22} radius={11} /></td>
+  <td className={TD}><Skeleton width={110} height={20} radius={4} /></td>
   <td className={TD}><div className="pa-skeleton-stack"><Skeleton width={110} height={16} /><Skeleton width={90} height={12} /></div></td>
   <td className={TD}><Skeleton width={80} height={16} /></td>
   <td className={TD}><Skeleton width={36} height={16} /></td>
-  {hasMark && <td className={TD}><Skeleton width={84} height={22} radius={11} /></td>}
+  {hasMark && <td className={TD}><Skeleton width={84} height={20} radius={4} /></td>}
 </tr>);
 const skeletonCards = (count: number) => Array.from({ length: count }, (_, i) => <li key={`sk-${i}`} className="pa-returns-card" aria-hidden="true">
   <div className="pa-returns__product"><Skeleton width={40} height={40} /><div className="pa-skeleton-stack"><Skeleton width="70%" height={16} /><Skeleton width="40%" height={12} /></div></div>
@@ -128,7 +128,7 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   };
   const supplierCell = (row: ReturnRow) => row.supplier ? <>{row.supplier}{isResale(row) ? <div className="pa-sub">по заказу FBS</div> : row.return_type === 'fbo' && row.pair ? <div className="pa-sub">по заказу возврата</div> : null}</> : <span className="pa-sub">—</span>;
   const pairReason = (row: ReturnRow) => row.pair?.reason ? <div className="pa-sub" title={row.pair.reason}>{row.pair.reason}</div> : null;
-  const statusBadge = (row: ReturnRow) => <div className="pa-returns__status-box"><Badge kind={row.status === 'ArrivedAtReturnPlace' ? 'primary success' : 'secondary info'}>{row.status_name || '—'}</Badge>{historyButton(row)}</div>;
+  const statusBadge = (row: ReturnRow) => <div className="pa-returns__status-box"><StatusTag tone={row.status === 'ArrivedAtReturnPlace' ? 'success' : 'info'}>{row.status_name || '—'}</StatusTag>{historyButton(row)}</div>;
   const placeCell = (row: ReturnRow) => <>{row.target_place || '—'}<div className="pa-sub">{row.target_place_addr}</div></>;
   const outboundDoc = (row: ReturnRow) => {
     const doc = row.decision?.outcome === 'us' ? (row.decision?.onec?.number ? `№${row.decision.onec.number}` : '') : row.decision?.doc_number || '';
@@ -150,8 +150,8 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   /** Под статусом — пометка строки: так видно, что возврат разобран системой, а не сотрудником. */
   /** Отправленное, но ещё не принятое перемещение. Своего статуса у решения нет: признак — данные отправки. */
   const isShipped = (row: ReturnRow) => row.decision?.status === 'transfer_created' && Boolean(row.decision.shipment);
-  const outboundStatus = (row: ReturnRow) => <>{isShipped(row) ? <Badge kind="secondary warning">Перемещение отправлено</Badge>
-    : <Badge kind={OUTBOUND_STATUS_KINDS[row.decision?.status ?? ''] ?? 'secondary neutral'}>{row.decision?.status_name || '—'}</Badge>}
+  const outboundStatus = (row: ReturnRow) => <>{isShipped(row) ? <StatusTag tone="warning">Перемещение отправлено</StatusTag>
+    : <StatusTag tone={OUTBOUND_STATUS_TONES[row.decision?.status ?? ''] ?? 'neutral'}>{row.decision?.status_name || '—'}</StatusTag>}
     {row.comment ? <div className="pa-sub">{row.comment}</div> : null}
     {warehouse && shipmentNote(row)}
     {warehouse && canWork && row.decision?.can_ship && row.key && !row.unitOf ? <div className="pa-returns__accept"><Button variant={row.decision.shipment ? 'action-secondary' : undefined} size={400} onClick={() => setShipping(row)}>{row.decision.shipment ? 'Изменить' : 'Отправить'}</Button></div> : null}
@@ -159,10 +159,10 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   const shelfWarehouse = (row: ReturnRow) => row.decision?.warehouse || '—';
   const shelfMoved = (row: ReturnRow) => <>{row.decision?.onec?.number ? <CopyValue value={row.decision.onec.number} label="номер документа 1С">{`№${row.decision.onec.number}`}</CopyValue> : '—'}
     <div className="pa-sub">{row.decision?.onec?.at ? formatUtcDateTime(row.decision.onec.at) : ''}</div></>;
-  // «Полка»: позиция свободна, в резерве под заказ партнёра или списана, когда заказ отправлен. Под бейджем — заказы резерва.
-  const SHELF_BADGE: Record<string, BadgeKind> = { reserved: 'secondary warning', written_off: 'secondary neutral' };
+  // «Полка»: позиция свободна, в резерве под заказ партнёра или списана, когда заказ отправлен. Под статусом — заказы резерва.
+  const SHELF_TONES: Record<string, StatusTone> = { reserved: 'warning', written_off: 'neutral' };
   const shelfStatus = (row: ReturnRow) => <>
-    <Badge kind={SHELF_BADGE[row.decision?.status ?? ''] ?? 'primary success'}>{row.decision?.status_name || 'На полке'}</Badge>
+    <StatusTag tone={SHELF_TONES[row.decision?.status ?? ''] ?? 'success'}>{row.decision?.status_name || 'На полке'}</StatusTag>
     {(row.decision?.reservations ?? []).map(reservation => <div className="pa-sub pa-shelf-reservation" key={`${reservation.order_id}:${reservation.state}:${reservation.source ?? ''}:${reservation.at ?? ''}`}>
       <div>{reservation.source === 'onec' ? 'Списан по остатку 1С'
         : <>{reservation.state === 'written_off' ? 'Списан по заказу' : 'Под заказ'} {reservation.posting_number || `№${reservation.order_id}`}</>}</div>
@@ -172,10 +172,10 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   // «Брак»: комментарий и фото, которые партнёр приложил при приёмке; статус — решение сотрудника и его дата.
   const defectComment = (row: ReturnRow) => row.comment ? <span className="pa-defect-comment">{row.comment}</span> : <span className="pa-sub">—</span>;
   const defectPhotos = (row: ReturnRow) => <DefectPhotos keys={row.units?.length ? row.units.map(unit => unit.key!).filter(Boolean) : row.key ? [row.key] : []} />;
-  const defectStatus = (row: ReturnRow) => <><Badge kind="secondary negative">{row.decision?.status_name || 'Брак'}</Badge>
+  const defectStatus = (row: ReturnRow) => <><StatusTag tone="negative">{row.decision?.status_name || 'Брак'}</StatusTag>
     <div className="pa-sub">{row.decision?.status_at ? formatUtcDateTime(row.decision.status_at) : ''}</div></>;
   const markCell = (row: ReturnRow) => received && row.key?.startsWith('shelf-order:') && row.review === 'queue'
-    ? <Badge kind="secondary warning">На разборе</Badge>
+    ? <StatusTag tone="warning">На разборе</StatusTag>
     : <ReturnMarkCell row={row} canWork={canWork} busy={!!row.key && saving.includes(row.key)} onChange={(patch, operationId) => mark(row, patch, operationId)} />;
   const listLabel = supplier ? 'Возвраты поставщику' : warehouse ? 'Возвраты на склад' : shelf ? 'Возвраты на полке' : defect ? 'Возвраты с браком'
     : received ? 'Полученные возвраты' : 'Возвраты, ожидающие получения';

@@ -1,3 +1,4 @@
+import { statusColorStyle } from '../ui/StatusTag';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -112,7 +113,8 @@ describe('Раздел «Начисления»', () => {
     expect(amounts).toEqual(['+17,55 ₽', '+500,00 ₽']);
     expect(table.querySelector('.pa-accrual-amount')).toHaveClass('pa-tone--success');
     const delivered = within(table).getByText('Доставлен');
-    expect(delivered.closest('.po-badge__badge')).toHaveStyle({ backgroundColor: '#22c55e' });
+    expect(delivered).toHaveClass('pa-status');
+    expect(delivered).toHaveStyle(statusColorStyle('#22c55e') as Record<string, string>);
     expect(within(table).getAllByText('Interparts RU')).toHaveLength(2);
     expect(within(table).getByText(/5\.00% от 351\.00 ₽/, { selector: '.pa-accrual-explain' })).toBeInTheDocument();
     expect(within(table).getAllByText('09.12.2026')).toHaveLength(2);

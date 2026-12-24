@@ -112,7 +112,6 @@ export function isOverdue(shippingDate: string | null | undefined, ozonStatus: s
 }
 
 export type Tone = 'negative' | 'success' | 'warning' | 'neutral';
-export type StatusBadgeKind = 'primary negative' | 'primary success' | 'secondary warning' | 'secondary neutral';
 
 /**
  * Цвет статуса Studio2 по группам: отгружен и доставлен — зелёный, отмена и утеря — красный,
@@ -124,14 +123,4 @@ export function orderStatusTone(status: string | null | undefined): Tone {
   if (/отгружен|доставлен/.test(text)) return 'success';
   if (/принят|заказан|на возврат/.test(text)) return 'warning';
   return 'neutral';
-}
-
-/** Семантический бейдж статуса Studio2. */
-export function orderStatusBadgeKind(status: string | null | undefined): StatusBadgeKind {
-  switch (orderStatusTone(status)) {
-    case 'negative': return 'primary negative';
-    case 'success': return 'primary success';
-    case 'warning': return 'secondary warning';
-    default: return 'secondary neutral';
-  }
 }

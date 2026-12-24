@@ -2,9 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { PartnerProfile } from '../api/auth';
 import { ApiError } from '../api/client';
 import { getOrder, type OrderDetails, type OrderListItem } from '../api/orders';
-import { formatDateTime, formatMoney, formatQuantity, isOverdue, orderDate, orderStatusBadgeKind } from '../lib/format';
+import { formatDateTime, formatMoney, formatQuantity, isOverdue, orderDate, orderStatusTone } from '../lib/format';
 import { hasPermission } from '../lib/permissions';
 import { Badge } from '../ui/Badge';
+import { StatusTag } from '../ui/StatusTag';
 import { CopyValue } from '../ui/CopyValue';
 import { Informer } from '../ui/Informer';
 import { Overlay } from '../ui/Overlay';
@@ -87,11 +88,11 @@ export function OrderDrawer({ order, partner, statusActions = true, refreshKey, 
         <div className="pa-drawer__product">
           <div className="pa-product">{current.productName ?? '—'}</div>
           <div className="pa-tags">
-            {current.article && <CopyValue value={current.article} label="артикул"><Badge kind="secondary neutral" size={400}>{current.article}</Badge></CopyValue>}
+            {current.article && <CopyValue value={current.article} label="артикул"><Badge>{current.article}</Badge></CopyValue>}
             {current.brand && <span className="pa-sub pa-sub--inline">{current.brand}</span>}
           </div>
           <div className="pa-drawer__status">
-            {current.status && <Badge kind={orderStatusBadgeKind(current.status)}>{current.status}</Badge>}
+            {current.status && <StatusTag tone={orderStatusTone(current.status)}>{current.status}</StatusTag>}
             {overdue && <span className="pa-tone pa-tone--negative">Просрочено</span>}
           </div>
         </div>
@@ -116,7 +117,7 @@ export function OrderDrawer({ order, partner, statusActions = true, refreshKey, 
           <Row label="Склад">{dash(current.warehouse)}</Row>
           <Row label="Клиент">{dash(current.client)}</Row>
           <Row label="Поставщик">{dash(current.supplier)}</Row>
-          <Row label="Статус Ozon">{dash(current.ozonStatus)}</Row>
+          <Row label="Статус Ozon">{current.ozonStatus ? <StatusTag color={current.ozonStatusColor}>{current.ozonStatus}</StatusTag> : dash(current.ozonStatus)}</Row>
           <Row label="Маркетплейс">{dash(current.marketplace)}</Row>
           <Row label="Город доставки">{dash(details?.deliveryCity)}</Row>
           <Row label="Принят">{formatDateTime(orderDate(current.processingDate, current.marketplace))}</Row>
