@@ -265,6 +265,7 @@ button.po-day:disabled { cursor: default; }
   .pa-list .pa-table .pa-orders-table th.pa-col-posting { width: 168px; }
   .pa-list .pa-table .pa-orders-table .pa-number { font-size: 13px; }
   .pa-list .pa-table .pa-orders-table th.pa-col-status { width: 172px; }
+  .pa-list .pa-table .pa-orders-table .pa-status { font-size: 12px; }
   .pa-list .pa-table .pa-orders-table th.pa-col-warehouse { width: 128px; }
   .pa-list .pa-table .pa-orders-table th.pa-col-date { width: 150px; }
   .pa-list .pa-table .pa-orders-table .pa-col-date .pa-sub { white-space: normal; }
@@ -279,6 +280,12 @@ button.po-day:disabled { cursor: default; }
 .pa-col-product { max-width: 380px; min-width: 220px; width: 380px; }
 .pa-col-status { min-width: 150px; }
 .pa-orders-status { display: flex; flex-direction: column; gap: 4px; }
+/* Широкая таблица: подписи и статусы двумя колонками, длинный статус не уходит под подпись. */
+@container pa-orders (min-width: 1500px) {
+  .pa-list .pa-table .pa-orders-table th.pa-col-status { width: 298px; }
+  .pa-orders-status__row { align-items: start; display: grid; grid-template-columns: 90px minmax(0, 1fr); }
+  .pa-orders-status__row > .pa-status { justify-self: start; }
+}
 /* Две даты и стрелки сортировки требуют своей ширины: не даём колонке сжимать дату до одного слова. */
 .pa-col-date { min-width: 188px; width: 188px; }
 .pa-col-date > div:first-child, .pa-col-date .pa-sub { white-space: nowrap; }
@@ -505,21 +512,28 @@ button.po-day:disabled { cursor: default; }
 .pa-returns__mark { width: 1%; white-space: nowrap; }
 .pa-returns__mark-box { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; }
 .pa-returns__menu { box-sizing: border-box; min-width: 0; z-index: 1600; }
-/* Плашки результата приёмки правее статуса: серые, а выбранная — своим цветом (ОК светло-зелёная, Брак красноватая, Пересорт фиолетовая) */
-/* Группа плашек не создаёт своего блока: ОК остаётся в строке статуса, а «Брак» и «Пересорт» уходят на строку ниже (перенос .pa-subchips__break) */
-.pa-subchips { display: contents; }
-.pa-subchips__break { flex-basis: 100%; height: 0; margin: -2px 0 0; }
-.pa-subchip { appearance: none; background: var(--ozi-bg-secondary-transparent); border: 0; border-radius: 10px; color: var(--ozi-text-secondary-transparent); cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; line-height: 16px; padding: 2px 8px; white-space: nowrap; }
-button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--ozi-text-primary-transparent); }
-.pa-subchip--active { cursor: default; }
-.pa-subchip--ok.pa-subchip--active { background: var(--ozi-bg-success-secondary); color: var(--ozi-text-success); }
-.pa-subchip--defect.pa-subchip--active { background: var(--ozi-bg-negative-secondary); color: var(--ozi-text-negative); }
-.pa-subchip--missort.pa-subchip--active { background: var(--ozi-violet-200); color: #4b3bc0; }
-.pa-subchip:disabled { cursor: default; opacity: .6; }
-.pa-subchip:focus-visible { outline: 2px solid var(--action-400); outline-offset: 2px; }
-.pa-badge-button { appearance: none; background: none; border: 0; border-radius: 8px; cursor: pointer; display: inline-flex; padding: 0; }
-.pa-badge-button:disabled { cursor: default; opacity: .6; }
-.pa-badge-button:focus-visible { outline: 2px solid var(--action-400); outline-offset: 2px; }
+/* Статус — не кнопка: бледный фон, малое скругление, без рамки. Сплошной фон и рамка остаются только у того, что нажимается. */
+.pa-status { background: #edf1f5; border-radius: 4px; box-sizing: border-box; color: #4a5868; display: inline-block; font-size: 13px; font-weight: 500; line-height: 16px; max-width: 100%; overflow-wrap: break-word; padding: 2px 6px; text-align: left; vertical-align: middle; white-space: normal; }
+.pa-status--success { background: #e3f8ea; color: #00702d; }
+.pa-status--warning { background: #fff3d1; color: #934012; }
+.pa-status--info { background: #dff3f7; color: #00667a; }
+.pa-status--negative { background: #fde8e1; color: #b91c0e; }
+.pa-status--violet { background: #ece9fd; color: #4b3bc0; }
+/* Статус, который можно менять (приёмка): список с рамкой и стрелкой. */
+.pa-status-button { align-items: center; appearance: none; background: var(--ozi-bg-primary); border: 1px solid #b9c4d0; border-radius: 8px; color: var(--ozi-text-secondary-transparent); cursor: pointer; display: inline-flex; font: inherit; gap: 4px; max-width: 100%; min-height: 32px; padding: 4px 6px 4px 8px; }
+.pa-status-button .po-icon { flex: none; }
+.pa-status-button:hover:not(:disabled), .pa-status-button[aria-expanded='true'] { border-color: var(--action-500); color: var(--action-500); }
+.pa-status-button:disabled { cursor: default; opacity: .6; }
+.pa-status-button:focus-visible { outline: 2px solid var(--action-400); outline-offset: 2px; }
+/* Результат приёмки: переключатель, выбранный вариант — белый. */
+.pa-segments { background: #e9eef3; border-radius: 8px; display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 2px; }
+.pa-segment { appearance: none; background: none; border: 0; border-radius: 6px; color: #4a5868; cursor: pointer; font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; padding: 4px 6px; white-space: nowrap; }
+.pa-segment:hover:not(:disabled) { color: var(--ozi-text-primary-transparent); }
+.pa-segment[aria-checked='true'] { background: var(--ozi-bg-primary); box-shadow: 0 1px 2px #001a3333; color: var(--ozi-text-primary-transparent); }
+.pa-segment--defect[aria-checked='true'], .pa-segment--defect[aria-checked='true']:hover:not(:disabled) { color: #b91c0e; }
+.pa-segment--missort[aria-checked='true'], .pa-segment--missort[aria-checked='true']:hover:not(:disabled) { color: #4b3bc0; }
+.pa-segment:disabled { cursor: default; opacity: .6; }
+.pa-segment:focus-visible { outline: 2px solid var(--action-400); outline-offset: 1px; }
 .pa-filter-sub { border-left: 2px solid var(--ozi-graphic-quaternary-transparent); margin: 2px 0 4px 9px; padding-left: 12px; }
 .pa-returns__description { color: var(--ozi-text-secondary-transparent); margin: 0 0 16px; }
 .pa-list__summary { align-items: baseline; color: var(--ozi-text-secondary-transparent); display: flex; flex-wrap: wrap; gap: 8px 20px; }
@@ -655,8 +669,6 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
 .pa-list .pa-table .pa-returns__col--date { white-space: nowrap; }
 .pa-list .pa-table .pa-returns__mark { width: 15%; white-space: normal; }
 .pa-list .pa-table .pa-returns__mark-box { min-width: 0; }
-.pa-list .pa-table .pa-returns__mark-box .po-badge__badge { max-width: 100%; }
-.pa-list .pa-table .pa-returns__mark-box .po-badge__label { overflow: hidden; text-overflow: ellipsis; }
 .pa-list .pa-table thead th { background: var(--ozi-bg-primary); color: var(--ozi-text-secondary-transparent); font-size: 13px; }
 /* Масштаб по макету: в списке возвратов текст 14px, подписи 12–13px, строки плотнее. */
 .pa-list .po-table-cell-base__td, .pa-list .pa-filter-option, .pa-list .pa-returns__description, .pa-list .po-input__input { font-size: 14px; line-height: 20px; }
@@ -715,10 +727,6 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
 .pa-defect-carousel__arrow:focus-visible { outline: 2px solid var(--ozi-text-action); outline-offset: 1px; }
 .pa-defect-carousel__arrow--prev .po-icon, .pa-lightbox__nav--prev .po-icon { transform: rotate(180deg); }
 .pa-defect-carousel__count { margin-top: 4px; }
-.pa-list .pa-table--outbound .po-badge__badge, .pa-list .pa-table--shelf .po-badge__badge,
-.pa-list .pa-table--main .pa-returns__status-box .po-badge__badge { height: auto; max-width: 100%; min-height: 24px; }
-.pa-list .pa-table--outbound .po-badge__label, .pa-list .pa-table--shelf .po-badge__label,
-.pa-list .pa-table--main .pa-returns__status-box .po-badge__label { overflow: visible; text-overflow: clip; white-space: normal; }
 .pa-list .pa-table--outbound td .po-button__button, .pa-list .pa-table--shelf td .po-button__button { white-space: nowrap; }
 /* ---------- Возвраты: схема FBS/FBO, пара и история позиции ---------- */
 .pa-returns__sub { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
@@ -732,7 +740,7 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
 /* Метка схемы перед номером отправления: у FBO-возврата повторной продажи показан номер исходного FBS (заказ Studio2) */
 .pa-returns__side { display: inline-block; margin-right: 6px; padding: 0 4px; border-radius: 4px; border: 1px solid currentColor;
   font-size: 10px; font-weight: 700; line-height: 16px; vertical-align: 1px; color: #2a78d6; background: color-mix(in srgb, #2a78d6 12%, transparent); }
-/* Кнопка истории — в строке статуса Ozon, вровень с бейджем */
+/* Кнопка истории — в строке статуса Ozon, вровень со статусом */
 .pa-returns__accept { margin-top: 8px; }
 .pa-ship-note { margin-top: 8px; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 .pa-ship-form { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
@@ -781,11 +789,17 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
 .pa-list .pa-table--main .pa-returns__col--place { width: 12%; }
 .pa-list .pa-table--main .pa-returns__col--date { width: 12%; }   /* «27.10.2026» не переносится */
 .pa-list .pa-table--main .pa-returns__col--qty { width: 6%; }
-.pa-list .pa-table--main:not(.pa-table--waiting) .pa-returns__col--mark { width: 11%; }
-/* «Ждёт получения»: ещё колонка «Штрихкод получения» */
-.pa-list .pa-table--waiting .pa-returns__col--giveout { width: 12%; }
-.pa-list .pa-table--waiting .pa-returns__col--date { width: 6%; }
-.pa-list .pa-table--waiting .pa-returns__col--qty { width: 11%; }
+/* «Получено» и «Ждёт получения»: переключатель «ОК / Брак / Пересорт» и дата стоят в одну строку, поэтому ширина в пикселях */
+.pa-list .pa-table--received .pa-returns__col--date, .pa-list .pa-table--waiting .pa-returns__col--date { width: 100px; }
+.pa-list .pa-table--received .pa-returns__col--mark, .pa-list .pa-table--waiting .pa-returns__col--mark { width: 160px; }
+/* «Ждёт получения»: ещё колонка «Штрихкод получения» — остальные уже, товару остаётся место */
+.pa-list .pa-table--waiting .pa-col-product { width: 18%; }
+.pa-list .pa-table--waiting .pa-returns__col--posting { width: 14%; }
+.pa-list .pa-table--waiting .pa-returns__col--supplier { width: 8%; }
+.pa-list .pa-table--waiting .pa-returns__col--place { width: 10%; }
+.pa-list .pa-table--waiting .pa-returns__col--giveout { width: 10%; }
+.pa-list .pa-table--waiting th.pa-returns__col--giveout { white-space: normal; }
+.pa-list .pa-table--waiting .pa-returns__col--qty { width: 5%; }
 
 .pa-return-photos { flex: none; margin-top: 20px; min-width: 0; }
 .pa-return-photos__grid { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
@@ -795,7 +809,6 @@ button.pa-subchip:hover:not(:disabled):not(.pa-subchip--active) { color: var(--o
 .pa-return-photos__item img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; }
 .pa-return-photos__grid button { cursor: pointer; }
 .po-textarea__container:focus-within { box-shadow: inset 0 0 0 2px var(--ozi-graphic-action-primary); }
-button.pa-subchip--active:not(:disabled) { cursor: pointer; }
 
 /* «Заказы»: 8 колонок с «Поставщиком» — свои ширины вместо общих 7 колонок списка */
 .pa-list .pa-table--orders .pa-col-product { width: 18%; }
@@ -806,9 +819,6 @@ button.pa-subchip--active:not(:disabled) { cursor: pointer; }
 .pa-list .pa-table--orders th:nth-child(6), .pa-list .pa-table--orders td:nth-child(6) { width: 12%; }   /* «18 ноября, 11:00» не обрезается */
 .pa-list .pa-table--orders th:nth-child(7), .pa-list .pa-table--orders td:nth-child(7) { width: 8%; }    /* «1 252,00 ₽» */
 .pa-list .pa-table--orders th:nth-child(8), .pa-list .pa-table--orders td:nth-child(8) { width: 16%; }
-/* Имена статусов Studio2 длинные: бейдж переносится на вторую строку, а не обрезается. */
-.pa-list .pa-table--orders .pa-col-status .po-badge__badge { height: auto; min-height: var(--height); padding-top: 4px; padding-bottom: 4px; }
-.pa-list .pa-table--orders .pa-col-status .po-badge__label { white-space: normal; overflow-wrap: break-word; }
 .pa-col-supplier { overflow-wrap: anywhere; }
 
 .pa-giveout-cell { align-items: center; display: flex; flex-direction: column; gap: 4px; }
@@ -937,6 +947,3 @@ button.pa-subchip--active:not(:disabled) { cursor: pointer; }
   .pa-returns__search-row { flex: 1 1 100%; max-width: none; min-width: 0; flex-wrap: wrap; }
   .pa-returns__search-row:has(.pa-returns__search-label) { padding-top: 20px; }
 }
-.pa-returns__mark-action { display: block; font-size: 12px; color: var(--ozi-text-action-primary, #005bff); margin-top: 3px; }
-
-.pa-returns__mark-box .pa-badge-button { align-items: flex-start; flex-direction: column; }

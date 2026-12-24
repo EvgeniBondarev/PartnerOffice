@@ -1,9 +1,10 @@
-import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import type { OrderListItem } from '../api/orders';
-import { formatDateTime, formatDateTimeShort, formatMoney, formatQuantity, orderDate, orderStatusBadgeKind } from '../lib/format';
+import { formatDateTime, formatDateTimeShort, formatMoney, formatQuantity, orderDate, orderStatusTone } from '../lib/format';
 import { hasPermission } from '../lib/permissions';
 import type { PartnerProfile } from '../api/auth';
 import { Badge } from '../ui/Badge';
+import { StatusTag } from '../ui/StatusTag';
 import { CopyValue } from '../ui/CopyValue';
 import { Icon } from '../ui/Icon';
 import { Skeleton } from '../ui/Skeleton';
@@ -115,33 +116,13 @@ export function ProductImage({ url, alt, size = 48, onOpen }: { url: string | nu
   );
 }
 
-export function ozonStatusBadgeStyle(color: string | null | undefined): CSSProperties | undefined {
-  const trimmed = color?.trim();
-  if (!trimmed) return undefined;
-  const hex = /^#[\da-f]{6}$/i.test(trimmed)
-    ? trimmed
-    : /^#[\da-f]{3}$/i.test(trimmed)
-      ? `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`
-      : null;
-  if (!hex) return undefined;
-  const brightness = (0.299 * parseInt(hex.slice(1, 3), 16) + 0.587 * parseInt(hex.slice(3, 5), 16) + 0.114 * parseInt(hex.slice(5, 7), 16)) / 255;
-  const textColor = brightness > 0.72 ? '#020617' : brightness > 0.5 ? '#0f172a' : '#fff';
-  return {
-    backgroundColor: hex,
-    color: textColor,
-    '--ozi-badge-color-background': hex,
-    '--ozi-badge-color-text': textColor,
-  } as CSSProperties;
-}
-
 const RETURN_OUTCOMES: Record<string, string> = { shelf: 'на полке', supplier: 'поставщику', us: 'на склад' };
 
 /** Статус маркетплейса и статус Studio2; у заказа с оформленным возвратом — куда вернулась позиция. */
 function Status({ order }: { order: OrderListItem }) {
-  const ozonStyle = ozonStatusBadgeStyle(order.ozonStatusColor);
   return <div className="pa-orders-status">
-    {order.marketplace?.toUpperCase() === 'OZON' && <div><span className="pa-muted">Ozon: </span>{order.ozonStatus ? <Badge kind="secondary neutral" title={order.ozonStatus} style={ozonStyle}>{order.ozonStatus}</Badge> : <span className="pa-muted">—</span>}</div>}
-    <div><span className="pa-muted">Внутренний: </span>{order.status ? <Badge kind={orderStatusBadgeKind(order.status)} title={order.status}>{order.status}</Badge> : <span className="pa-muted">—</span>}</div>
+    {order.marketplace?.toUpperCase() === 'OZON' && <div className="pa-orders-status__row"><span className="pa-muted">Ozon: </span>{order.ozonStatus ? <StatusTag color={order.ozonStatusColor}>{order.ozonStatus}</StatusTag> : <span className="pa-muted">—</span>}</div>}
+    <div className="pa-orders-status__row"><span className="pa-muted">Внутренний: </span>{order.status ? <StatusTag tone={orderStatusTone(order.status)}>{order.status}</StatusTag> : <span className="pa-muted">—</span>}</div>
     {order.returnOutcome && RETURN_OUTCOMES[order.returnOutcome] && <div className="pa-sub pa-tone pa-tone--success pa-return-outcome" title="Возврат принят сотрудниками, позиция учтена отдельно">
       Возврат оформлен: {RETURN_OUTCOMES[order.returnOutcome]}
     </div>}
@@ -249,7 +230,7 @@ export function OrdersTable({ items, loading, loadingMore = false, partner, stat
                       <div className="pa-returns__product-info">
                         <div className="pa-product" title={order.productName ?? undefined}>{order.productName ?? '—'}</div>
                         <div className="pa-tags">
-                          {order.article && <CopyValue value={order.article} label="артикул"><Badge kind="secondary neutral" size={400}>{order.article}</Badge></CopyValue>}
+                          {order.article && <CopyValue value={order.article} label="артикул"><Badge>{order.article}</Badge></CopyValue>}
                           {order.brand && <span className="pa-sub pa-sub--inline">{order.brand}</span>}
                         </div>
                       </div>

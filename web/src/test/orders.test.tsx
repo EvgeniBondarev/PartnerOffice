@@ -1,3 +1,4 @@
+import { statusColorStyle } from '../ui/StatusTag';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clearOrdersCache } from '../orders/ordersCache';
@@ -82,10 +83,10 @@ describe('Список заказов', () => {
     expect(within(r).getByText('0123-0001-1')).toBeInTheDocument();
     expect(within(r).getByText('ii50014310001')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Статус' })).toBeInTheDocument();
-    expect(within(r).getByText('Принят на складе').closest('.po-badge__badge')).toHaveClass('po-badge__warning');
-    const ozonBadge = within(r).getByText('Ожидает сборки').closest('.po-badge__badge');
-    expect(ozonBadge).toHaveClass('po-badge__badge');
-    expect(ozonBadge).toHaveStyle({ backgroundColor: '#123456', color: '#fff' });
+    expect(within(r).getByText('Принят на складе')).toHaveClass('pa-status', 'pa-status--warning');
+    const ozonStatus = within(r).getByText('Ожидает сборки');
+    expect(ozonStatus).toHaveClass('pa-status');
+    expect(ozonStatus).toHaveStyle(statusColorStyle('#123456') as Record<string, string>);
     expect(within(r).getByText('Ozon:')).toHaveClass('pa-muted');
     expect(within(r).getByText('Внутренний:')).toHaveClass('pa-muted');
     expect(within(r).getByText(/1\s250,00\s₽/)).toBeInTheDocument();
@@ -575,7 +576,7 @@ describe('Статус Studio2: «Принять» → «Отгрузить»', 
     const drawer = await screen.findByRole('complementary', { name: /Заказ 0123-0001-1/ });
     expect(await within(drawer).findByText('Статус Ozon')).toBeInTheDocument();
     expect(within(drawer).getByText('Ожидает отгрузки')).toBeInTheDocument();
-    expect(within(drawer).getByText('Принят на складе').closest('.po-badge__badge')).toBeInTheDocument();
+    expect(within(drawer).getByText('Принят на складе')).toHaveClass('pa-status');
 
     expect(within(drawer).getByText('Ожидает отгрузки на Ozon')).toBeInTheDocument();
     expect(within(drawer).queryByRole('button', { name: 'Отгрузить' })).not.toBeInTheDocument();

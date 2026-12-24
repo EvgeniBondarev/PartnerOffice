@@ -1472,7 +1472,7 @@ describe('Возвраты', () => {
         expect(within(dialog).getByRole('checkbox')).toBeChecked();
         await userEvent.click(within(dialog).getByRole('button', { name: 'Отправить' }));
         expect(await screen.findByText('Транспорт: Газель А123')).toBeInTheDocument();
-        expect(screen.getByText('Перемещение отправлено').closest('.po-badge__badge')).toHaveClass('po-badge__warning');
+        expect(screen.getByText('Перемещение отправлено')).toHaveClass('pa-status--warning');
         expect(screen.queryByText('Перемещение создано')).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Изменить' })).toBeInTheDocument();
         const sent = calls.filter(call => call.url.includes('ship-transfer'));

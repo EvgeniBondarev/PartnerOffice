@@ -1,9 +1,10 @@
 import type { AccrualItem } from '../api/accruals';
 import { formatMoney, formatQuantity, formatUtcDateTime, fromIsoDate } from '../lib/format';
 import { Badge } from '../ui/Badge';
+import { StatusTag } from '../ui/StatusTag';
 import { CopyValue } from '../ui/CopyValue';
 import { Skeleton } from '../ui/Skeleton';
-import { ProductImage, ozonStatusBadgeStyle } from '../orders/OrdersTable';
+import { ProductImage } from '../orders/OrdersTable';
 
 interface AccrualsTableProps {
   items: AccrualItem[];
@@ -78,7 +79,7 @@ export function AccrualsTable({ items, loading, loadingMore = false, onImage }: 
                       <div className="pa-returns__product-info">
                         <div className="pa-product" title={item.productName ?? undefined}>{item.productName ?? '—'}</div>
                         <div className="pa-tags">
-                          {item.article && <CopyValue value={item.article} label="артикул"><Badge kind="secondary neutral" size={400}>{item.article}</Badge></CopyValue>}
+                          {item.article && <CopyValue value={item.article} label="артикул"><Badge>{item.article}</Badge></CopyValue>}
                           {item.brand && <span className="pa-sub pa-sub--inline">{item.brand}</span>}
                         </div>
                       </div>
@@ -90,7 +91,7 @@ export function AccrualsTable({ items, loading, loadingMore = false, onImage }: 
                   </td>
                   <td className={`${TD} ${align('left')} pa-col-status`}>
                     {item.ozonStatus
-                      ? <Badge kind="secondary neutral" title={item.ozonStatus} style={ozonStatusBadgeStyle(item.ozonStatusColor)}>{item.ozonStatus}</Badge>
+                      ? <StatusTag color={item.ozonStatusColor}>{item.ozonStatus}</StatusTag>
                       : <span className="pa-muted">—</span>}
                   </td>
                   <td className={`${TD} ${align('left')} pa-col-warehouse`}>

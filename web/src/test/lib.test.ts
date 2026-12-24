@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatDateTimeShort, formatUtcDateTime, formatMoney, formatQuantity, formatRange, isOverdue, orderStatusBadgeKind, orderStatusTone, toIsoDate, fromIsoDate } from '../lib/format';
+import { formatDateTime, formatDateTimeShort, formatUtcDateTime, formatMoney, formatQuantity, formatRange, isOverdue, orderStatusTone, toIsoDate, fromIsoDate } from '../lib/format';
 import { ozonImage } from '../lib/images';
 import { hasPermission, isOzonOrder } from '../lib/permissions';
 import { validateExemplar } from '../orders/RequirementsDialog';
@@ -57,8 +57,6 @@ describe('формат', () => {
     expect(orderStatusTone('Заказан')).toBe('warning');
     expect(orderStatusTone('Новый')).toBe('neutral');
     expect(orderStatusTone(null)).toBe('neutral');
-    expect(orderStatusBadgeKind('Отгружен реализатором')).toBe('primary success');
-    expect(orderStatusBadgeKind('Принят на складе')).toBe('secondary warning');
   });
 });
 

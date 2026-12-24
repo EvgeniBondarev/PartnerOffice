@@ -1,24 +1,23 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { MarkPatch, ReturnRow } from '../api/returns';
-import { Badge, type BadgeKind } from '../ui/Badge';
 import { Icon } from '../ui/Icon';
+import { StatusTag, type StatusTone } from '../ui/StatusTag';
 import { usePopover } from '../ui/usePopover';
 import { ReturnIssueDialog } from './ReturnIssueDialog';
 import { markSub, subPatch, type MarkSub } from './returnsModel';
 
-/** У каждого состояния приёмки свой цвет бейджа брендбука; брак и пересорт — подстатус внутри «Принят» (взаимоисключающий, ОК по умолчанию). */
-const MARK_STATUSES: { value: 'pending' | 'accepted' | 'rejected'; label: string; kind: BadgeKind }[] = [
-  { value: 'pending', label: 'Ожидает', kind: 'secondary warning' },
-  { value: 'accepted', label: 'Принят', kind: 'primary success' },
-  { value: 'rejected', label: 'Не принят', kind: 'primary negative' }
+/** У каждого состояния приёмки свой цвет; брак и пересорт — подстатус внутри «Принят» (взаимоисключающий, ОК по умолчанию). */
+const MARK_STATUSES: { value: 'pending' | 'accepted' | 'rejected'; label: string; tone: StatusTone }[] = [
+  { value: 'pending', label: 'Ожидает', tone: 'warning' },
+  { value: 'accepted', label: 'Принят', tone: 'success' },
+  { value: 'rejected', label: 'Не принят', tone: 'negative' }
 ];
 const MARK_SUBS: { value: MarkSub; label: string }[] = [{ value: 'ok', label: 'ОК' }, { value: 'defect', label: 'Брак' }, { value: 'missort', label: 'Пересорт' }];
 const MENU_WIDTH = 200, MENU_HEIGHT = 150;
 /**
- * Статус приёмки: бейдж открывает список из трёх статусов (Ожидает / Принят / Не принят). Правее у «Принят» стоят маленькие плашки
- * результата: ОК (светло-зелёная), Брак (красноватая), Пересорт (фиолетовая). Выбранная светится своим цветом, остальные серые;
- * выбор «Брак» или «Пересорт» открывает форму комментария. Плашка не меняет основной статус, уход из «Принят» сбрасывает её в ОК.
- * Без права на приёмку — только бейдж и плашка не-ОК результата.
+ * Статус приёмки: кнопка с рамкой и стрелкой открывает список из трёх статусов (Ожидает / Принят / Не принят). Под «Принят» стоит
+ * переключатель результата: ОК / Брак / Пересорт; выбор «Брак» или «Пересорт» открывает форму комментария. Результат не меняет
+ * основной статус, уход из «Принят» сбрасывает его в ОК. Без права на приёмку — только статус и не-ОК результат, без рамок.
  */
 export function ReturnMarkCell({ row, canWork, busy, onChange }: { row: ReturnRow; canWork: boolean; busy: boolean; onChange: (patch: MarkPatch, operationId?: string) => Promise<boolean> }) {
   const status = MARK_STATUSES.find(item => item.value === (row.mark ?? 'pending')) ?? MARK_STATUSES[0];
@@ -62,26 +61,23 @@ export function ReturnMarkCell({ row, canWork, busy, onChange }: { row: ReturnRo
 
   return <div className="pa-returns__mark-box" ref={rootRef}>
     {canWork
-      ? <button type="button" ref={buttonRef} className="pa-badge-button" aria-haspopup="menu" aria-expanded={open} aria-label={`Статус приёмки: ${status.label}`} disabled={busy}
+      ? <button type="button" ref={buttonRef} className="pa-status-button" aria-haspopup="menu" title={status.value === 'pending' ? 'Отметить приёмку' : 'Изменить статус приёмки'} aria-expanded={open} aria-label={`Статус приёмки: ${status.label}`} disabled={busy}
           onClick={() => setOpen(!open)} onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); } }}>
-          <Badge kind={status.kind} chevron>{status.label}</Badge>
-          <span className="pa-returns__mark-action">{status.value === 'pending' ? 'Отметить приёмку' : 'Изменить'}</span>
+          <StatusTag tone={status.tone}>{status.label}</StatusTag>
+          <Icon name="ui-chevron-down" size={16} />
         </button>
-      : <Badge kind={status.kind}>{status.label}</Badge>}
+      : <StatusTag tone={status.tone}>{status.label}</StatusTag>}
     {accepted && (canWork
-      ? <div className="pa-subchips" role="radiogroup" aria-label="Результат приёмки">
-        {MARK_SUBS.map(option => <Fragment key={option.value}>
-          {/* ОК стоит в верхней строке рядом со статусом, «Брак» и «Пересорт» переносятся на строку ниже */}
-          {option.value === 'defect' && <span className="pa-subchips__break" aria-hidden="true" />}
-          <button type="button" role="radio" aria-checked={option.value === sub} disabled={busy}
-            className={`pa-subchip pa-subchip--${option.value}${option.value === sub ? ' pa-subchip--active' : ''}`}
+      ? <div className="pa-segments" role="radiogroup" aria-label="Результат приёмки">
+        {MARK_SUBS.map(option =>
+          <button key={option.value} type="button" role="radio" aria-checked={option.value === sub} disabled={busy}
+            className={`pa-segment pa-segment--${option.value}`}
             onClick={() => {
               if (option.value === 'ok') { if (option.value !== sub) void onChange(subPatch(option.value)); }
               else setEditing(option.value);
-            }}>{option.label}</button>
-        </Fragment>)}
+            }}>{option.label}</button>)}
       </div>
-      : sub !== 'ok' && <span className={`pa-subchip pa-subchip--${sub} pa-subchip--active`}>{MARK_SUBS.find(option => option.value === sub)?.label}</span>)}
+      : sub !== 'ok' && <StatusTag tone={sub === 'defect' ? 'negative' : 'violet'}>{MARK_SUBS.find(option => option.value === sub)?.label}</StatusTag>)}
     {editing && <ReturnIssueDialog title={editing === 'defect' ? 'Брак' : 'Пересорт'} keys={row.units?.length ? row.units.map(unit => unit.key!) : [row.key!]} initialComment={row.comment || ''} onClose={() => setEditing(null)} onSave={(comment, operationId) => onChange({ ...subPatch(editing), comment }, operationId)} />}
     {open && position && <div className="po-dropdown po-dropdown--500 pa-returns__menu" style={{ ...position, position: 'fixed' }}>
       <div className="po-dropdown__scroll"><div ref={menuRef} className="po-dropdown__list" role="menu" aria-label="Статус приёмки" tabIndex={-1} onKeyDown={onMenuKeyDown}>
@@ -89,7 +85,7 @@ export function ReturnMarkCell({ row, canWork, busy, onChange }: { row: ReturnRo
           className={`po-dropdown-item${active === index ? ' po-dropdown-item--focused' : ''}`}
           onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => choose(index)}>
           <div className="po-dropdown-item__block">
-            <Badge kind={item.kind}>{item.label}</Badge>
+            <StatusTag tone={item.tone}>{item.label}</StatusTag>
             {item.checked && <span className="po-dropdown-item__check" aria-hidden="true"><Icon name="ui-check" /></span>}
           </div>
         </div>)}
