@@ -15,7 +15,9 @@ export interface ReturnRow {
     /** Перемещение идёт на склад этого партнёра: откуда, можно ли принять и сколько позиций в документе 1С (он проводится целиком). */
     incoming?: boolean | null; can_accept?: boolean | null; from?: string | null; positions?: number | null;
     /** Товар у этого партнёра: он указывает, как отправил его; пометку видят обе стороны. */
-    can_ship?: boolean | null; shipment?: ReturnShipment | null };
+    can_ship?: boolean | null; shipment?: ReturnShipment | null;
+    /** «Возврат поставщику» и «Возврат на склад»: завершённую строку можно убрать в архив партнёра; когда убрана. Старый сервис поля не отдаёт. */
+    archivable?: boolean | null; archived_at?: string | null };
   mark?: string; defect?: boolean; missort?: boolean; comment?: string; marked_by?: string;
   units?: ReturnRow[]; unitOf?: string; schema?: string[] | null; supplier?: string | null;
   pair?: ReturnPair | null; history?: ReturnEvent[] | null;
@@ -94,6 +96,13 @@ export async function markReturns(keys: string[], patch: MarkPatch, operationId:
 /** «Принять» перемещение на склад партнёра: сервер проводит документ 1С целиком, повтор безопасен. */
 export function acceptTransfer(keys: string[]): Promise<{ accepted?: string[]; numbers?: string[] }> {
   return request(`${ROOT}/accept-transfer`, { method: 'POST', body: JSON.stringify({ keys }) });
+}
+
+/** Сервер принимает не больше стольких ключей за один запрос. */
+export const ARCHIVE_LIMIT = 500;
+/** «В архив» и «Вернуть из архива»: архив у каждого партнёра свой, повтор безопасен. */
+export function archiveReturns(keys: string[], archived: boolean): Promise<{ keys?: string[] }> {
+  return request(`${ROOT}/archive`, { method: 'POST', body: JSON.stringify({ keys, archived }) });
 }
 
 /** «Отправить» перемещение: `wholeDocument` — те же данные всем своим позициям документа 1С. Статус не меняется. */

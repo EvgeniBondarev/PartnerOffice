@@ -24,7 +24,7 @@ const SUB_VALUES = MARK_SUB_OPTIONS.map(option => option.value);
 const REVIEW_OPTIONS = [{ value: 'queue', label: 'На разборе' }];
 const STOCK_OPTIONS = [{ value: 'on_shelf', label: 'На полке' }, { value: 'reserved', label: 'В резерве' }, { value: 'written_off', label: 'Списан' }];
 type Query = {
-  panelFilters: Record<'mark' | 'status' | 'clientId' | 'review' | 'stock' | 'supplier' | 'pvz' | 'dateFrom' | 'dateTo', string>;
+  panelFilters: Record<'mark' | 'status' | 'clientId' | 'review' | 'stock' | 'supplier' | 'pvz' | 'dateFrom' | 'dateTo' | 'archived', string>;
   pvzDraft: string; setPvzDraft: (value: string) => void;
   change: (next: Partial<Query['panelFilters']>) => void; clear: () => void; activeCount: number;
 };
@@ -95,6 +95,8 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
       ? 'Возвраты, которые уже можно забрать в пункте выдачи.'
       : transit
         ? 'Возвраты, которые Ozon ещё везёт к вам или ожидает отправки. Забирать на ПВЗ их пока не нужно.'
+      : panelFilters.archived
+        ? 'Архив: завершённые возвраты, которые вы убрали из списка. Их можно вернуть обратно.'
       : supplier
         ? 'Возвраты, которые по решению сотрудников нужно отправить поставщику. Скачайте ТТН и передайте товар вместе с ней.'
         : warehouse

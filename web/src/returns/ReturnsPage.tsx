@@ -31,7 +31,10 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
   const [initialSearch] = useState(() => section === 'shelf' ? (urlParams.get('search') ?? '').trim().slice(0, 100) : '');
   const [searchDraft, setSearchDraft] = useState(initialSearch);
   const [search, setSearch] = useState(initialSearch);
-  const filters = useMemo(() => ({ search, ...panelFilters }), [search, panelFilters]);
+  const filters = useMemo(() => {
+    const { archived, ...rest } = panelFilters;   // пустое значение вида в запрос не уходит
+    return { search, ...rest, ...(archived ? { archived } : {}) };
+  }, [search, panelFilters]);
   const [scanResult, setScanResult] = useState<ScanResult>(null);
   const [reviewNotice, setReviewNotice] = useState('');
   useEffect(() => {
@@ -54,7 +57,7 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
   const blurTimer = useRef<number | undefined>(undefined);
 
   const { data, facetData, items, setItems, supplierNames, counts, loading, error, retryList, loadingMore,
-    moreError, hasMore, observable, scrollRef, sentinelRef, loadMore, refreshQuietly, savingNow } = useReturnsData({
+    moreError, hasMore, observable, scrollRef, sentinelRef, loadMore, refreshQuietly, savingNow, removeRows } = useReturnsData({
     allowed, section, filters, partnerId: partner?.id ?? 0, phone,
     currentSearch, suppressedSearch, suggestionSearch, focused, setSuggestions, setActiveSuggestion, setSuggestionsOpen
   });
@@ -76,7 +79,12 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
 
   useEffect(() => () => window.clearTimeout(blurTimer.current), []);
 
-  const { ttnError, ttnBusy, downloadTtn, saving, markError, mark, processScan } = useReturnActions({
+  const { archive, archiving, archiveError, ttnError, ttnBusy, downloadTtn, saving, markError, mark, processScan } = useReturnActions({
+    removeRows: keys => {
+      removeRows(keys);
+      // подсказки прежнего ответа не должны предлагать убранную строку
+      setSuggestions(previous => previous.filter(row => !row.key || !keys.includes(row.key)));
+    },
     setItems, savingNow, refreshQuietly, setScanResult, setHighlighted, setReviewNotice
   });
 
@@ -155,7 +163,9 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
       onSuggestionHover={setActiveSuggestion} chooseSuggestion={chooseSuggestion} apply={apply} searchKeyDown={searchKeyDown} keepSearchFocus={keepSearchFocus}>
     <ReturnsResults section={section} canWork={canWork} phone={phone} data={data} items={items} loading={loading} error={error}
       retryList={retryList} scanResult={scanResult} ttnError={ttnError} markError={markError} saving={saving}
-      reviewNotice={reviewNotice} loadedSearch={search} onClearSearch={() => { clear(); setSearchDraft(''); setSearch(''); }}
+      reviewNotice={reviewNotice} loadedSearch={search}
+      archiveView={!!panelFilters.archived} onArchiveView={on => change({ archived: on ? 'true' : '' })}
+      archive={archive} archiving={archiving} archiveError={archiveError} selectionScope={`${section}|${new URLSearchParams(filters)}`} onClearSearch={() => { clear(); setSearchDraft(''); setSearch(''); }}
       ttnBusy={ttnBusy} downloadTtn={downloadTtn} mark={mark} highlighted={highlighted} searching={activeCount > 0 || !!search}
       loadingMore={loadingMore} moreError={moreError} hasMore={hasMore} observable={observable}
       scrollRef={scrollRef} sentinelRef={sentinelRef} loadMore={loadMore} refresh={refreshQuietly}

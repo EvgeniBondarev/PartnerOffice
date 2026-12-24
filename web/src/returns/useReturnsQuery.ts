@@ -4,9 +4,9 @@ import { joinList, splitList } from '../lib/multi';
 
 export type ReturnsSection = 'waiting' | 'transit' | 'received' | 'shelf' | 'supplier' | 'warehouse' | 'defect';
 export const RETURNS_SECTIONS: ReturnsSection[] = ['waiting', 'transit', 'received', 'shelf', 'supplier', 'warehouse', 'defect'];
-export interface ReturnFilters { pvz: string; supplier: string; status: string; clientId: string; mark: string; review: string; stock: string; dateFrom: string; dateTo: string }
+export interface ReturnFilters { pvz: string; supplier: string; status: string; clientId: string; mark: string; review: string; stock: string; dateFrom: string; dateTo: string; archived: string }
 
-export const NO_FILTERS: ReturnFilters = { pvz: '', supplier: '', status: '', clientId: '', mark: '', review: '', stock: '', dateFrom: '', dateTo: '' };
+export const NO_FILTERS: ReturnFilters = { pvz: '', supplier: '', status: '', clientId: '', mark: '', review: '', stock: '', dateFrom: '', dateTo: '', archived: '' };
 /** На вкладке получения остаются только статусы, когда возврат уже можно забрать. */
 export const STATUS_VALUES = ['ArrivedAtReturnPlace', 'CheckAtPickupPoint'];
 export const MARK_VALUES = ['pending', 'accepted', 'rejected', 'ok', 'defect', 'missort'];
@@ -15,7 +15,7 @@ export const STOCK_VALUES = ['on_shelf', 'reserved', 'written_off'];
 export const PVZ_DELAY_MS = 350;
 
 /** Имя параметра в адресной строке: ?mark=pending&client=3. Остальные имена совпадают с параметрами API. */
-const URL_KEYS: Record<keyof ReturnFilters, string> = { pvz: 'pvz', supplier: 'supplier', status: 'status', clientId: 'client', mark: 'mark', review: 'review', stock: 'stock', dateFrom: 'from', dateTo: 'to' };
+const URL_KEYS: Record<keyof ReturnFilters, string> = { pvz: 'pvz', supplier: 'supplier', status: 'status', clientId: 'client', mark: 'mark', review: 'review', stock: 'stock', dateFrom: 'from', dateTo: 'to', archived: 'archived' };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Значения из адресной строки приходят от кого угодно (ссылка от коллеги, закладка): неизвестное отбрасываем, а не отправляем на сервер. */
@@ -33,7 +33,9 @@ export function parseFilters(params: URLSearchParams, section: ReturnsSection): 
     review: section === 'received' ? list('review', item => item === 'queue') : '',
     stock: section === 'shelf' ? list('stock', item => STOCK_VALUES.includes(item)) : '',
     dateFrom: date('dateFrom'),
-    dateTo: date('dateTo')
+    dateTo: date('dateTo'),
+    // не фильтр, а вид списка: архив есть только у «Возврата поставщику» и «Возврата на склад»
+    archived: (section === 'supplier' || section === 'warehouse') && get('archived') === 'true' ? 'true' : ''
   };
 }
 
@@ -62,7 +64,8 @@ export function useReturnsQuery(section: ReturnsSection) {
   const clear = useCallback(() => {
     written.current = '';
     setPvzDraft('');
-    change(NO_FILTERS);
+    const { archived: _view, ...filtersOnly } = NO_FILTERS;   // «Очистить всё» не выводит из архива
+    change(filtersOnly);
   }, [change]);
 
   useEffect(() => {
@@ -78,6 +81,6 @@ export function useReturnsQuery(section: ReturnsSection) {
     setPvzDraft(filters.pvz);
   }, [filters.pvz]);
 
-  const activeCount = Object.values(filters).filter(Boolean).length;
+  const activeCount = Object.entries(filters).filter(([name, value]) => name !== 'archived' && value).length;
   return { filters, pvzDraft, setPvzDraft, change, clear, activeCount };
 }
