@@ -69,7 +69,8 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
     ...valueChips('clientId', 'Кабинет', value => cabinets.find(c => String(c.id) === value)?.name ?? value),
     ...valueChips('supplier', 'Поставщик', value => value),
     ...(panelFilters.pvz ? [{ id: 'pvz', label: `Пункт выдачи: ${panelFilters.pvz}`, onRemove: () => change({ pvz: '' }) }] : []),
-    ...(panelFilters.dateFrom || panelFilters.dateTo ? [{ id: 'date', label: `${received ? 'Получено' : 'Возврат'}: ${formatRange(panelFilters.dateFrom, panelFilters.dateTo)}`, onRemove: () => change({ dateFrom: '', dateTo: '' }) }] : [])
+    ...(panelFilters.dateFrom || panelFilters.dateTo ? [{ id: 'date', label: `${received ? 'Получено' : 'Возврат'}: ${formatRange(panelFilters.dateFrom, panelFilters.dateTo)}`, onRemove: () => change({ dateFrom: '', dateTo: '' }) }] : []),
+    ...(panelFilters.archived ? [{ id: 'archived', label: 'Архив', onRemove: () => change({ archived: '' }) }] : [])
   ];
   const renderPanel = (hideTitle: boolean) => <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clear}>
     {received && suppliers.length > 0 && <FilterSection title="Поставщик" active={!!panelFilters.supplier}>
@@ -87,6 +88,9 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
     </FilterSection>}
     {!decided && <FilterSection title="Пункт выдачи" active={!!panelFilters.pvz}><TextField label="Название пункта" value={pvzDraft} onValueChange={setPvzDraft} size={500} maxLength={100} /></FilterSection>}
     <DateFilterSection title={outbound || defect ? 'Дата решения' : shelf ? 'Дата перемещения' : received ? 'Дата получения' : 'Дата возврата'} from={panelFilters.dateFrom} to={panelFilters.dateTo} onChange={(dateFrom, dateTo) => change({ dateFrom, dateTo })} />
+    {outbound && <div className="pa-filter-section">
+      <CheckboxGroup value={panelFilters.archived} options={[{ value: 'true', label: 'Архив' }]} onChange={value => change({ archived: value })} />
+    </div>}
   </FilterPanel>;
   return <FilterLayout
       heading={<>
@@ -95,8 +99,6 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
       ? 'Возвраты, которые уже можно забрать в пункте выдачи.'
       : transit
         ? 'Возвраты, которые Ozon ещё везёт к вам или ожидает отправки. Забирать на ПВЗ их пока не нужно.'
-      : panelFilters.archived
-        ? 'Архив: завершённые возвраты, которые вы убрали из списка. Их можно вернуть обратно.'
       : supplier
         ? 'Возвраты, которые по решению сотрудников нужно отправить поставщику. Скачайте ТТН и передайте товар вместе с ней.'
         : warehouse

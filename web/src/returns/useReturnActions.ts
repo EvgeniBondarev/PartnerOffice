@@ -7,13 +7,13 @@ export type ScanResult = { kind: 'success' | 'warning' | 'error'; text: string; 
 type Options = {
   setItems: Dispatch<SetStateAction<ReturnRow[]>>;
   /** Строки ушли из показанного списка: убрать их и поправить счётчики. */
-  removeRows: (keys: string[]) => void;
+  applyArchive: (keys: string[], archived: boolean) => void;
   savingNow: RefObject<boolean>; refreshQuietly: () => void;
   setScanResult: Dispatch<SetStateAction<ScanResult>>;
   setHighlighted: Dispatch<SetStateAction<string | null>>;
   setReviewNotice: Dispatch<SetStateAction<string>>;
 };
-export function useReturnActions({ removeRows, setItems, savingNow, refreshQuietly, setScanResult, setHighlighted, setReviewNotice }: Options) {
+export function useReturnActions({ applyArchive, setItems, savingNow, refreshQuietly, setScanResult, setHighlighted, setReviewNotice }: Options) {
   const [saving, setSaving] = useState<string[]>([]);
   const [markError, setMarkError] = useState('');
   const [ttnError, setTtnError] = useState('');
@@ -46,7 +46,7 @@ export function useReturnActions({ removeRows, setItems, savingNow, refreshQuiet
       return false;
     } finally {
       savingNow.current = false; setArchiving(false);
-      if (done.length) removeRows(done); else refreshQuietly();
+      if (done.length) applyArchive(done, archived); else refreshQuietly();
     }
   };
   /** «Скачать ТТН»: файл отдаёт Studio2 потоком (прямой ссылки нет), поэтому качаем запросом с сессией и сохраняем сами,
