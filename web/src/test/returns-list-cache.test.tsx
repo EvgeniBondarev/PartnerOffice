@@ -117,7 +117,8 @@ describe('кэш списка', () => {
     expect(await screen.findByText('Товар 51', {}, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByText('Товар 1')).toBeInTheDocument();
     expect(document.querySelector('tbody tr[aria-hidden="true"]')).toBeNull();
-    expect(listCalls(calls).filter(c => param(c.url, 'page') === '1')).toHaveLength(1);
+    // Строки из кэша видны уже в первом кадре, а запрос уходит из эффекта после него: на медленной машине его нужно дождаться.
+    await waitFor(() => expect(listCalls(calls).filter(c => param(c.url, 'page') === '1')).toHaveLength(1));
     await act(async () => second.open());
   });
 
