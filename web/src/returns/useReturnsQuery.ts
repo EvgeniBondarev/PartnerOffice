@@ -34,7 +34,7 @@ export function parseFilters(params: URLSearchParams, section: ReturnsSection): 
     stock: section === 'shelf' ? list('stock', item => STOCK_VALUES.includes(item)) : '',
     dateFrom: date('dateFrom'),
     dateTo: date('dateTo'),
-    // не фильтр, а вид списка: архив есть только у «Возврата поставщику» и «Возврата на склад»
+    // «Архив»: убранные строки показываются вместе с остальными; есть только у «Возврата поставщику» и «Возврата на склад»
     archived: (section === 'supplier' || section === 'warehouse') && get('archived') === 'true' ? 'true' : ''
   };
 }
@@ -64,8 +64,7 @@ export function useReturnsQuery(section: ReturnsSection) {
   const clear = useCallback(() => {
     written.current = '';
     setPvzDraft('');
-    const { archived: _view, ...filtersOnly } = NO_FILTERS;   // «Очистить всё» не выводит из архива
-    change(filtersOnly);
+    change(NO_FILTERS);
   }, [change]);
 
   useEffect(() => {
@@ -81,6 +80,6 @@ export function useReturnsQuery(section: ReturnsSection) {
     setPvzDraft(filters.pvz);
   }, [filters.pvz]);
 
-  const activeCount = Object.entries(filters).filter(([name, value]) => name !== 'archived' && value).length;
+  const activeCount = Object.values(filters).filter(Boolean).length;
   return { filters, pvzDraft, setPvzDraft, change, clear, activeCount };
 }

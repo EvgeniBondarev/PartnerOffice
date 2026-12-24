@@ -742,7 +742,6 @@ button.po-day:disabled { cursor: default; }
   font-size: 10px; font-weight: 700; line-height: 16px; vertical-align: 1px; color: #2a78d6; background: color-mix(in srgb, #2a78d6 12%, transparent); }
 /* Кнопка истории — в строке статуса Ozon, вровень со статусом */
 .pa-returns__accept { margin-top: 8px; }
-.pa-returns__archive-toggle { background: none; border: 0; cursor: pointer; margin-left: auto; padding: 0; }
 .pa-returns__bulk { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; min-height: 32px; }
 .pa-list .pa-table .pa-returns__col--select { width: 44px; }
 .pa-ship-note { margin-top: 8px; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }

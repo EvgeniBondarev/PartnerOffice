@@ -32,7 +32,7 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
   const [searchDraft, setSearchDraft] = useState(initialSearch);
   const [search, setSearch] = useState(initialSearch);
   const filters = useMemo(() => {
-    const { archived, ...rest } = panelFilters;   // пустое значение вида в запрос не уходит
+    const { archived, ...rest } = panelFilters;   // пустое значение в запрос не уходит: сервер ждёт true или ничего
     return { search, ...rest, ...(archived ? { archived } : {}) };
   }, [search, panelFilters]);
   const [scanResult, setScanResult] = useState<ScanResult>(null);
@@ -57,7 +57,7 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
   const blurTimer = useRef<number | undefined>(undefined);
 
   const { data, facetData, items, setItems, supplierNames, counts, loading, error, retryList, loadingMore,
-    moreError, hasMore, observable, scrollRef, sentinelRef, loadMore, refreshQuietly, savingNow, removeRows } = useReturnsData({
+    moreError, hasMore, observable, scrollRef, sentinelRef, loadMore, refreshQuietly, savingNow, applyArchive } = useReturnsData({
     allowed, section, filters, partnerId: partner?.id ?? 0, phone,
     currentSearch, suppressedSearch, suggestionSearch, focused, setSuggestions, setActiveSuggestion, setSuggestionsOpen
   });
@@ -80,10 +80,10 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
   useEffect(() => () => window.clearTimeout(blurTimer.current), []);
 
   const { archive, archiving, archiveError, ttnError, ttnBusy, downloadTtn, saving, markError, mark, processScan } = useReturnActions({
-    removeRows: keys => {
-      removeRows(keys);
-      // подсказки прежнего ответа не должны предлагать убранную строку
-      setSuggestions(previous => previous.filter(row => !row.key || !keys.includes(row.key)));
+    applyArchive: (keys, archived) => {
+      applyArchive(keys, archived);
+      // подсказки прежнего ответа не должны предлагать убранную строку (с фильтром «Архив» она остаётся в списке)
+      if (!panelFilters.archived) setSuggestions(previous => previous.filter(row => !row.key || !keys.includes(row.key)));
     },
     setItems, savingNow, refreshQuietly, setScanResult, setHighlighted, setReviewNotice
   });
@@ -164,7 +164,6 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
     <ReturnsResults section={section} canWork={canWork} phone={phone} data={data} items={items} loading={loading} error={error}
       retryList={retryList} scanResult={scanResult} ttnError={ttnError} markError={markError} saving={saving}
       reviewNotice={reviewNotice} loadedSearch={search}
-      archiveView={!!panelFilters.archived} onArchiveView={on => change({ archived: on ? 'true' : '' })}
       archive={archive} archiving={archiving} archiveError={archiveError} selectionScope={`${section}|${new URLSearchParams(filters)}`} onClearSearch={() => { clear(); setSearchDraft(''); setSearch(''); }}
       ttnBusy={ttnBusy} downloadTtn={downloadTtn} mark={mark} highlighted={highlighted} searching={activeCount > 0 || !!search}
       loadingMore={loadingMore} moreError={moreError} hasMore={hasMore} observable={observable}

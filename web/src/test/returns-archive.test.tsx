@@ -10,13 +10,14 @@ const row = (key: string, name: string, patch: object = {}, extra: object = {}) 
   ...extra
 });
 
-/** Маленький сервер: список и архив по одному набору строк, как в ozon-returns. */
+/** Маленький сервер, как ozon-returns: без `archived` убранные строки не отдаются, с ним идут вместе с остальными. */
 function setup({ path = '/returns/supplier', permissions = [4, 5], rows = [row('a', 'Фильтр'), row('b', 'Колодки'), row('c', 'Свеча', { status: 'registered', status_name: 'Оформлен', archivable: false })], refuse = false } = {}) {
   clearReturnsCache();
   const archived = new Set<string>();
   const list = (url: string) => {
-    const inArchive = new URL(url, 'http://test').searchParams.get('archived') === 'true';
-    const items = rows.filter(item => archived.has(item.key) === inArchive);
+    const withArchive = new URL(url, 'http://test').searchParams.get('archived') === 'true';
+    const items = rows.filter(item => withArchive || !archived.has(item.key))
+      .map(item => archived.has(item.key) ? { ...item, decision: { ...item.decision, archived_at: '2026-12-24T10:00:00' } } : item);
     return json({ items, total: items.length, page: 1, page_size: 50, snapshot_at: null, partial: false });
   };
   const calls = mockApi({
@@ -52,19 +53,37 @@ describe('Архив возвратов', () => {
     await waitFor(() => expect(tab()).toHaveTextContent('2'));
     expect(screen.getByText('Убрано в архив: 1')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Архив' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Архив' }));
     expect(await screen.findByText('Фильтр')).toBeInTheDocument();
-    expect(screen.queryByText('Колодки')).not.toBeInTheDocument();
-    expect(tab()).toHaveTextContent('2');   // число строк архива не становится счётчиком вкладки
+    expect(screen.getByText('Колодки')).toBeInTheDocument();   // убранные вместе с остальными
+    await waitFor(() => expect(screen.getByText('Найдено: 3')).toBeInTheDocument());
+    expect(tab()).toHaveTextContent('2');   // убранные не входят в счётчик вкладки и с фильтром
     expect(calls.some(call => call.url.includes('archived=true'))).toBe(true);
+    expect(within(line('Фильтр')).getByText(/В архиве с/)).toBeInTheDocument();
+    expect(within(line('Колодки')).getByRole('button', { name: 'В архив' })).toBeInTheDocument();
 
     await user.click(within(line('Фильтр')).getByRole('button', { name: 'Вернуть' }));
-    expect(await screen.findByText('Архив пуст')).toBeInTheDocument();
+    await waitFor(() => expect(within(line('Фильтр')).getByRole('button', { name: 'В архив' })).toBeInTheDocument());
     expect(posts()[1]).toEqual({ keys: ['a'], archived: false });
     await waitFor(() => expect(tab()).toHaveTextContent('3'));
+  });
 
-    await user.click(screen.getByRole('button', { name: '← К списку' }));
-    expect(await screen.findByText('Фильтр')).toBeInTheDocument();
+  it('с фильтром «Архив» убранная строка остаётся в списке с пометкой, пачки разделены', async () => {
+    const { posts } = setup({ path: '/returns/supplier?archived=true' });
+    const user = userEvent.setup();
+    await screen.findByText('Фильтр');
+    await waitFor(() => expect(tab()).toHaveTextContent('3'));
+
+    await user.click(within(line('Фильтр')).getByRole('button', { name: 'В архив' }));
+    await waitFor(() => expect(within(line('Фильтр')).getByRole('button', { name: 'Вернуть' })).toBeInTheDocument());
+    await waitFor(() => expect(tab()).toHaveTextContent('2'));
+    expect(screen.getByText('Найдено: 3')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Выбрать все' }));
+    expect(screen.getByRole('button', { name: 'В архив (1)' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Вернуть из архива (1)' }));
+    await waitFor(() => expect(within(line('Фильтр')).getByRole('button', { name: 'В архив' })).toBeInTheDocument());
+    expect(posts()[1]).toEqual({ keys: ['a'], archived: false });
   });
 
   it('пачкой: выбираются только завершённые, штуки строки уходят вместе с ней', async () => {
@@ -93,7 +112,7 @@ describe('Архив возвратов', () => {
     await screen.findByText('Фильтр');
     expect(screen.queryByRole('button', { name: 'В архив' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /Выбрать/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Архив' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Архив' })).toBeInTheDocument();
   });
 
   it('старый сервис без признака архива: кнопок нет; на других вкладках архива нет', async () => {
@@ -102,10 +121,10 @@ describe('Архив возвратов', () => {
     expect(screen.queryByRole('button', { name: 'В архив' })).not.toBeInTheDocument();
   });
 
-  it('на «Получено» переключателя архива нет и параметр из адреса не уходит', async () => {
+  it('на «Получено» чекбокса архива нет и параметр из адреса не уходит', async () => {
     const { calls } = setup({ path: '/returns/received?archived=true' });
     await screen.findByText('Фильтр');
-    expect(screen.queryByRole('button', { name: /Архив|К списку/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Архив' })).not.toBeInTheDocument();
     expect(calls.some(call => call.url.includes('archived='))).toBe(false);
   });
 });
