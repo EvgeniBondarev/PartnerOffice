@@ -6,9 +6,8 @@ import { joinList, splitList, toggleValue } from '../lib/multi';
 import { Button } from '../ui/Button';
 import { CheckboxGroup } from '../ui/CheckboxGroup';
 import { type FilterChip } from '../ui/FilterChips';
-import { DateFilterSection, FilterPanel } from '../ui/FilterPanel';
+import { DateFilter, FilterPanel } from '../ui/FilterPanel';
 import { FilterLayout } from '../ui/FilterLayout';
-import { FilterSection } from '../ui/FilterSection';
 import { SearchField } from '../ui/SearchField';
 import { TextField } from '../ui/TextField';
 import { plural, rowKey, suggestionLabel } from './returnsModel';
@@ -72,26 +71,47 @@ export function ReturnsControls({ section, canWork, counts, data, facetData, sup
     ...(panelFilters.dateFrom || panelFilters.dateTo ? [{ id: 'date', label: `${received ? 'Получено' : 'Возврат'}: ${formatRange(panelFilters.dateFrom, panelFilters.dateTo)}`, onRemove: () => change({ dateFrom: '', dateTo: '' }) }] : []),
     ...(panelFilters.archived ? [{ id: 'archived', label: 'Архив', onRemove: () => change({ archived: '' }) }] : [])
   ];
-  const renderPanel = (hideTitle: boolean) => <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clear}>
-    {received && suppliers.length > 0 && <FilterSection title="Поставщик" active={!!panelFilters.supplier}>
-      <CheckboxGroup value={panelFilters.supplier} options={suppliers.map(value => ({ value, label: value, count: supplierCounts?.[value] }))} onChange={value => change({ supplier: value })} />
-    </FilterSection>}
-    {decided
-      ? null
-      : received
-      ? (facetData || data) && (!facets?.marks || facets.marks.length > 0 || !!panelFilters.mark) && <FilterSection title="Приёмка" active={!!panelFilters.mark}><MarkFilter value={panelFilters.mark} available={facets?.marks} availableSubs={facets?.mark_subs} onChange={value => change({ mark: value })} /></FilterSection>
-      : !transit && (facetData || data) && optionsFor(STATUS_OPTIONS, facets?.statuses, panelFilters.status).length > 0 && <FilterSection title="Статус Ozon" active={!!panelFilters.status}><CheckboxGroup value={panelFilters.status} options={optionsFor(STATUS_OPTIONS, facets?.statuses, panelFilters.status)} onChange={value => change({ status: value })} /></FilterSection>}
-    {received && (facetData || data) && optionsFor(REVIEW_OPTIONS, facets?.reviews, panelFilters.review).length > 0 && <FilterSection title="Разбор" active={!!panelFilters.review}><CheckboxGroup value={panelFilters.review} options={optionsFor(REVIEW_OPTIONS, facets?.reviews, panelFilters.review)} onChange={value => change({ review: value })} /></FilterSection>}
-    {shelf && <FilterSection title="Состояние" active={!!panelFilters.stock}><CheckboxGroup value={panelFilters.stock} options={STOCK_OPTIONS} onChange={value => change({ stock: value })} /></FilterSection>}
-    {cabinets.length > 0 && <FilterSection title="Кабинет" active={!!panelFilters.clientId}>
-      <CheckboxGroup value={panelFilters.clientId} options={cabinets.map(c => ({ value: String(c.id), label: c.name }))} onChange={value => change({ clientId: value })} />
-    </FilterSection>}
-    {!decided && <FilterSection title="Пункт выдачи" active={!!panelFilters.pvz}><TextField label="Название пункта" value={pvzDraft} onValueChange={setPvzDraft} size={500} maxLength={100} /></FilterSection>}
-    <DateFilterSection title={outbound || defect ? 'Дата решения' : shelf ? 'Дата перемещения' : received ? 'Дата получения' : 'Дата возврата'} from={panelFilters.dateFrom} to={panelFilters.dateTo} onChange={(dateFrom, dateTo) => change({ dateFrom, dateTo })} />
-    {outbound && <div className="pa-filter-section">
-      <CheckboxGroup value={panelFilters.archived} options={[{ value: 'true', label: 'Архив' }]} onChange={value => change({ archived: value })} />
-    </div>}
-  </FilterPanel>;
+  const loaded = !!(facetData || data);
+  const statusOptions = optionsFor(STATUS_OPTIONS, facets?.statuses, panelFilters.status);
+  const reviewOptions = optionsFor(REVIEW_OPTIONS, facets?.reviews, panelFilters.review);
+  const renderPanel = (hideTitle: boolean) => <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clear} blocks={[
+    received && suppliers.length > 0 && {
+      id: 'supplier', title: 'Поставщик', active: !!panelFilters.supplier,
+      content: <CheckboxGroup value={panelFilters.supplier} options={suppliers.map(value => ({ value, label: value, count: supplierCounts?.[value] }))} onChange={value => change({ supplier: value })} />
+    },
+    received && loaded && (!facets?.marks || facets.marks.length > 0 || !!panelFilters.mark) && {
+      id: 'mark', title: 'Приёмка', active: !!panelFilters.mark,
+      content: <MarkFilter value={panelFilters.mark} available={facets?.marks} availableSubs={facets?.mark_subs} onChange={value => change({ mark: value })} />
+    },
+    !decided && !received && !transit && loaded && statusOptions.length > 0 && {
+      id: 'status', title: 'Статус Ozon', active: !!panelFilters.status,
+      content: <CheckboxGroup value={panelFilters.status} options={statusOptions} onChange={value => change({ status: value })} />
+    },
+    received && loaded && reviewOptions.length > 0 && {
+      id: 'review', title: 'Разбор', active: !!panelFilters.review,
+      content: <CheckboxGroup value={panelFilters.review} options={reviewOptions} onChange={value => change({ review: value })} />
+    },
+    shelf && {
+      id: 'stock', title: 'Состояние', active: !!panelFilters.stock,
+      content: <CheckboxGroup value={panelFilters.stock} options={STOCK_OPTIONS} onChange={value => change({ stock: value })} />
+    },
+    cabinets.length > 0 && {
+      id: 'client', title: 'Кабинет', active: !!panelFilters.clientId,
+      content: <CheckboxGroup value={panelFilters.clientId} options={cabinets.map(c => ({ value: String(c.id), label: c.name }))} onChange={value => change({ clientId: value })} />
+    },
+    !decided && {
+      id: 'pvz', title: 'Пункт выдачи', active: !!panelFilters.pvz,
+      content: <TextField label="Название пункта" value={pvzDraft} onValueChange={setPvzDraft} size={500} maxLength={100} />
+    },
+    {
+      id: 'date', title: outbound || defect ? 'Дата решения' : shelf ? 'Дата перемещения' : received ? 'Дата получения' : 'Дата возврата', active: !!(panelFilters.dateFrom || panelFilters.dateTo),
+      content: <DateFilter from={panelFilters.dateFrom} to={panelFilters.dateTo} onChange={(dateFrom, dateTo) => change({ dateFrom, dateTo })} />
+    },
+    outbound && {
+      id: 'archived', title: 'Архив', plain: true,
+      content: <CheckboxGroup value={panelFilters.archived} options={[{ value: 'true', label: 'Архив' }]} onChange={value => change({ archived: value })} />
+    }
+  ]} />;
   return <FilterLayout
       heading={<>
     <h1 className="po-page__title">Возвраты</h1>
