@@ -28,6 +28,11 @@ export function clearReturnsCache() {
 
 export const readList = <Page, Row>(key: string) => listCache.get(key) as ListEntry<Page, Row> | undefined;
 
+/** Забывает списки, которые перестали быть верными (строку убрали в архив или вернули): при следующем открытии они загрузятся заново. */
+export function forgetLists(stale: (key: string) => boolean) {
+  for (const key of [...listCache.keys()]) if (stale(key)) listCache.delete(key);
+}
+
 /** Запоминает список; ответ из прошлой эпохи (до выхода или 401) игнорируется. Возвращает, записано ли. */
 export function rememberList<Page, Row>(fromEpoch: number, key: string, entry: ListEntry<Page, Row>): boolean {
   if (fromEpoch !== epoch) return false;

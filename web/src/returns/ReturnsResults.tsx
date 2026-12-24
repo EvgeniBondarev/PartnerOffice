@@ -66,8 +66,13 @@ type Props = {
   hasMore: boolean; observable: boolean; scrollRef: RefObject<HTMLDivElement | null>;
   sentinelRef: RefObject<HTMLDivElement | null>; loadMore: () => void;
   onTransferAccepted: (number: string) => void; onTransferShipped: () => void; refresh: () => void;
+  /** Показан архив вкладки «Возврат поставщику» / «Возврат на склад». */
+  archiveView: boolean; onArchiveView: (on: boolean) => void;
+  archive: (rows: ReturnRow[], archived: boolean) => Promise<boolean>; archiving: boolean; archiveError: string;
+  /** Раздел и фильтры: при их смене выбранные строки сбрасываются. */
+  selectionScope: string;
 };
-export function ReturnsResults({ section, canWork, phone, data, items, loading, error, retryList, scanResult, ttnError, markError, saving, ttnBusy, downloadTtn, mark, highlighted, searching, loadingMore, moreError, reviewNotice, loadedSearch, onClearSearch, hasMore, observable, scrollRef, sentinelRef, loadMore, onTransferAccepted, onTransferShipped, refresh }: Props) {
+export function ReturnsResults({ section, canWork, phone, data, items, loading, error, retryList, scanResult, ttnError, markError, saving, ttnBusy, downloadTtn, mark, highlighted, searching, loadingMore, moreError, reviewNotice, loadedSearch, onClearSearch, hasMore, observable, scrollRef, sentinelRef, loadMore, onTransferAccepted, onTransferShipped, refresh, archiveView, onArchiveView, archive, archiving, archiveError, selectionScope }: Props) {
   const [shipping, setShipping] = useState<ReturnRow | null>(null);
   const [accepting, setAccepting] = useState<ReturnRow | null>(null);
   const [image, setImage] = useState<{ url: string; alt: string } | null>(null);
@@ -88,6 +93,22 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
   const outbound = supplier || warehouse;
   const defect = section === 'defect';
   const cabinets = data?.cabinets ?? [];
+  /** Строка целиком (не отдельная штука), которую партнёр может убрать в архив или вернуть из него. */
+  const canPick = (row: ReturnRow) => outbound && canWork && !!row.key && !row.unitOf && row.decision?.archivable != null
+    && (archiveView || row.decision.archivable);
+  const pickableRows = items.filter(canPick);
+  const [selection, setSelection] = useState<{ scope: string; keys: Set<string> }>({ scope: selectionScope, keys: new Set() });
+  // выбранными остаются только те, что всё ещё показаны в этом же списке
+  const selected = pickableRows.filter(row => selection.scope === selectionScope && selection.keys.has(row.key!));
+  const selectedKeys = new Set(selected.map(row => row.key!));
+  const select = (keys: Set<string>) => setSelection({ scope: selectionScope, keys });
+  const toggleRow = (key: string) => { const next = new Set(selectedKeys); if (!next.delete(key)) next.add(key); select(next); };
+  const withSelect = pickableRows.length > 0;
+  const changeArchive = async (rows: ReturnRow[]) => { if (await archive(rows, !archiveView)) select(new Set()); };
+  const checkbox = (row: ReturnRow) => canPick(row) ? <input type="checkbox" className="po-checkbox" checked={selectedKeys.has(row.key!)} disabled={archiving}
+    aria-label={`Выбрать: ${row.name || row.posting_number || 'возврат'}`} onChange={() => toggleRow(row.key!)} /> : null;
+  const archiveButton = (row: ReturnRow) => canPick(row) ? <div className="pa-returns__accept"><Button variant="action-secondary" size={400} disabled={archiving}
+    onClick={() => changeArchive([row])}>{archiveView ? 'Вернуть' : 'В архив'}</Button></div> : null;
   const cabinetName = (row: ReturnRow) => cabinets.find(c => c.ozonClientId === row.client_id)?.name || '—';
   const rows = displayedRows(items, expandedUnits);
   const giveoutIds = section === 'waiting' ? cabinets.filter(c => items.some(row => row.client_id === c.ozonClientId)).map(c => c.id) : [];
@@ -154,6 +175,8 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
     : <StatusTag tone={OUTBOUND_STATUS_TONES[row.decision?.status ?? ''] ?? 'neutral'}>{row.decision?.status_name || '—'}</StatusTag>}
     {row.comment ? <div className="pa-sub">{row.comment}</div> : null}
     {warehouse && shipmentNote(row)}
+    {archiveView && row.decision?.archived_at ? <div className="pa-sub">В архиве с {formatUtcDateTime(row.decision.archived_at)}</div> : null}
+    {archiveButton(row)}
     {warehouse && canWork && row.decision?.can_ship && row.key && !row.unitOf ? <div className="pa-returns__accept"><Button variant={row.decision.shipment ? 'action-secondary' : undefined} size={400} onClick={() => setShipping(row)}>{row.decision.shipment ? 'Изменить' : 'Отправить'}</Button></div> : null}
     {warehouse && canWork && row.decision?.can_accept && row.key && !row.unitOf ? <div className="pa-returns__accept"><Button size={400} onClick={() => setAccepting(row)}>Принять</Button></div> : null}</>;
   const shelfWarehouse = (row: ReturnRow) => row.decision?.warehouse || '—';
@@ -194,14 +217,26 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
           ? `Код ${scanResult.notFoundCode}: точное совпадение не найдено. Проверьте найденные позиции вручную — приёмка не выполнена.`
           : scanResult.text}</Informer></div>}
         {ttnError && <div className="pa-notice"><Informer kind="error" title="Не удалось скачать ТТН">{ttnError}</Informer></div>}
+        {archiveError && <div className="pa-notice"><Informer kind="error" title="Архив не изменён">{archiveError}</Informer></div>}
         {markError && <div className="pa-notice"><Informer kind="error" title="Отметка не сохранена">{markError}</Informer></div>}
         {data?.partial && !error && <div className="pa-notice"><Informer kind="warning">Не все кабинеты обновились. Некоторые данные могут быть устаревшими.</Informer></div>}
         {loading && !data && !error && <div className="pa-list__summary" role="status" aria-label="Загружаем возвраты"><Skeleton width={110} height={24} /><Skeleton width={190} height={16} /></div>}
-        {data && !error && <div className="pa-list__summary"><div className="po-page__count" role="status" aria-live="polite">Найдено: {data.total.toLocaleString('ru-RU')}</div><span>Время выгрузки: {formatUtcDateTime(data.snapshot_at)}{data.fbo_snapshot_at ? ` · FBO: ${formatUtcDateTime(data.fbo_snapshot_at)}` : ''}</span></div>}
-        {!loading && !error && data && items.length === 0 && <EmptyState illustration={emptyIllustration} title={searching ? 'По выбранным условиям ничего не найдено' : ({ waiting: 'Нет возвратов, ожидающих получения', transit: 'Нет возвратов в пути', received: 'Нет полученных возвратов', shelf: 'Нет возвратов на полке', supplier: 'Нет возвратов поставщику', warehouse: 'Нет возвратов на склад', defect: 'Нет возвратов с браком' } as const)[section]}>{searching ? <button type="button" className="pa-link" onClick={onClearSearch}>Сбросить поиск и фильтры</button> : 'Здесь появятся возвраты для этой вкладки.'}</EmptyState>}
+        {data && !error && <div className="pa-list__summary"><div className="po-page__count" role="status" aria-live="polite">Найдено: {data.total.toLocaleString('ru-RU')}</div><span>Время выгрузки: {formatUtcDateTime(data.snapshot_at)}{data.fbo_snapshot_at ? ` · FBO: ${formatUtcDateTime(data.fbo_snapshot_at)}` : ''}</span>
+          {outbound && <button type="button" className="pa-link pa-returns__archive-toggle" onClick={() => onArchiveView(!archiveView)}>{archiveView ? '← К списку' : 'Архив'}</button>}</div>}
+        {withSelect && !error && !loading && <div className="pa-returns__bulk">
+          <label className="pa-filter-option ozi-table-500">
+            <input type="checkbox" className="po-checkbox" disabled={archiving} checked={selected.length === pickableRows.length}
+              ref={node => { if (node) node.indeterminate = selected.length > 0 && selected.length < pickableRows.length; }}
+              onChange={event => select(event.target.checked ? new Set(pickableRows.map(row => row.key!)) : new Set())} />
+            <span className="pa-filter-option__label">{hasMore ? 'Выбрать все загруженные' : 'Выбрать все'}</span>
+          </label>
+          {selected.length > 0 && <Button size={400} loading={archiving} onClick={() => changeArchive(selected)}>{archiveView ? 'Вернуть из архива' : 'В архив'} ({selected.length})</Button>}
+        </div>}
+        {!loading && !error && data && items.length === 0 && <EmptyState illustration={emptyIllustration} title={searching ? 'По выбранным условиям ничего не найдено' : archiveView ? 'Архив пуст' : ({ waiting: 'Нет возвратов, ожидающих получения', transit: 'Нет возвратов в пути', received: 'Нет полученных возвратов', shelf: 'Нет возвратов на полке', supplier: 'Нет возвратов поставщику', warehouse: 'Нет возвратов на склад', defect: 'Нет возвратов с браком' } as const)[section]}>{searching ? <button type="button" className="pa-link" onClick={onClearSearch}>Сбросить поиск и фильтры</button> : archiveView ? 'Здесь будут возвраты, убранные из этой вкладки.' : 'Здесь появятся возвраты для этой вкладки.'}</EmptyState>}
         {!error && (loading || items.length > 0) && (
           phone
             ? <ul className="pa-returns-cards" aria-label={listLabel} aria-busy={loading}>{loading ? skeletonCards(6) : [...rows.map(row => <li ref={row.key === highlighted ? highlightedCard : undefined} className={`pa-returns-card${row.key === highlighted ? ' pa-returns__row--highlight' : ''}`} key={rowKey(row)}>
+                {withSelect && checkbox(row)}
                 {productCell(row)}
                 <dl className="pa-returns-card__details">
                   <dt>Отправление / коробка</dt><dd>{postingCell(row)}</dd>
@@ -234,8 +269,9 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
                 {supplier && <div className="pa-returns__mark-box pa-returns-card__mark">{outboundTtn(row)}</div>}
                 {hasMark && <div className="pa-returns__mark-box pa-returns-card__mark">{markCell(row)}</div>}
               </li>), ...(loadingMore ? skeletonCards(3) : [])]}</ul>
-            : <div className="pa-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label={listLabel}><div className={`pa-table${outbound ? ` pa-table--outbound pa-table--${section}` : shelf ? ' pa-table--shelf' : defect ? ' pa-table--defect' : ` pa-table--main pa-table--${section}`}`}><table className="po-table__table"><thead><tr className="po-table-row__row">{(supplier ? SUPPLIER_COLUMNS : warehouse ? WAREHOUSE_COLUMNS : shelf ? SHELF_COLUMNS : defect ? DEFECT_COLUMNS : mainColumns(section === 'waiting', hasMark)).map(([key, label]) => <th className={`${TH} ${col(key)}`} key={key}>{label}</th>)}</tr></thead>
+            : <div className="pa-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label={listLabel}><div className={`pa-table${outbound ? ` pa-table--outbound pa-table--${section}` : shelf ? ' pa-table--shelf' : defect ? ' pa-table--defect' : ` pa-table--main pa-table--${section}`}`}><table className="po-table__table"><thead><tr className="po-table-row__row">{withSelect && <th className={`${TH} ${col('select')}`}><span className="pa-visually-hidden">Выбор</span></th>}{(supplier ? SUPPLIER_COLUMNS : warehouse ? WAREHOUSE_COLUMNS : shelf ? SHELF_COLUMNS : defect ? DEFECT_COLUMNS : mainColumns(section === 'waiting', hasMark)).map(([key, label]) => <th className={`${TH} ${col(key)}`} key={key}>{label}</th>)}</tr></thead>
               <tbody>{loading ? skeletonRows(8, hasMark) : [...rows.map(row => <tr ref={row.key === highlighted ? highlightedRow : undefined} className={`po-table-row__row${row.key === highlighted ? ' pa-returns__row--highlight' : ''}`} key={rowKey(row)}>
+                {withSelect && <td className={`${TD} ${col('select')}`}>{checkbox(row)}</td>}
                 <td className={`${TD} pa-col-product ${col('product')}`}>{productCell(row)}</td>
                 <td className={`${TD} ${col('posting')}`}>{postingCell(row)}</td>
                 {defect ? <>

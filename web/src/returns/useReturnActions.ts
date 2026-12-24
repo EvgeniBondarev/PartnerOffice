@@ -1,21 +1,54 @@
 import { useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import { ApiError } from '../api/client';
-import { downloadReturnTtn, listReturns, markReturn, markReturns, type MarkPatch, type ReturnRow } from '../api/returns';
+import { ARCHIVE_LIMIT, archiveReturns, downloadReturnTtn, listReturns, markReturn, markReturns, type MarkPatch, type ReturnRow } from '../api/returns';
 import { PAGE_SIZE, subPatch } from './returnsModel';
 
 export type ScanResult = { kind: 'success' | 'warning' | 'error'; text: string; notFoundCode?: string } | null;
 type Options = {
   setItems: Dispatch<SetStateAction<ReturnRow[]>>;
+  /** Строки ушли из показанного списка: убрать их и поправить счётчики. */
+  removeRows: (keys: string[]) => void;
   savingNow: RefObject<boolean>; refreshQuietly: () => void;
   setScanResult: Dispatch<SetStateAction<ScanResult>>;
   setHighlighted: Dispatch<SetStateAction<string | null>>;
   setReviewNotice: Dispatch<SetStateAction<string>>;
 };
-export function useReturnActions({ setItems, savingNow, refreshQuietly, setScanResult, setHighlighted, setReviewNotice }: Options) {
+export function useReturnActions({ removeRows, setItems, savingNow, refreshQuietly, setScanResult, setHighlighted, setReviewNotice }: Options) {
   const [saving, setSaving] = useState<string[]>([]);
   const [markError, setMarkError] = useState('');
   const [ttnError, setTtnError] = useState('');
   const [ttnBusy, setTtnBusy] = useState<string[]>([]);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState('');
+  /** «В архив» (`archived`) или «Вернуть из архива»: строка целиком, вместе со всеми штуками. true — получилось. */
+  const archive = async (rows: ReturnRow[], archived: boolean) => {
+    const groups = rows.filter(row => row.key).map(row => ({ row: row.key!, keys: [...new Set([row.key!, ...(row.units ?? []).map(unit => unit.key).filter((key): key is string => !!key)])] }));
+    if (!groups.length || archiving) return false;
+    // большая выборка уходит несколькими запросами; штуки одной строки не разделяются
+    const batches: typeof groups[] = [];
+    let size = ARCHIVE_LIMIT;
+    for (const group of groups) {
+      if (size + group.keys.length > ARCHIVE_LIMIT) { batches.push([]); size = 0; }
+      batches[batches.length - 1].push(group); size += group.keys.length;
+    }
+    setArchiving(true); setArchiveError(''); setReviewNotice('');
+    savingNow.current = true;
+    const done: string[] = [];
+    try {
+      for (const batch of batches) {
+        await archiveReturns(batch.flatMap(group => group.keys), archived);
+        done.push(...batch.map(group => group.row));
+      }
+      setReviewNotice(`${archived ? 'Убрано в архив' : 'Возвращено из архива'}: ${done.length}`);
+      return true;
+    } catch (err) {
+      setArchiveError(err instanceof Error ? err.message : 'Не удалось изменить архив.');
+      return false;
+    } finally {
+      savingNow.current = false; setArchiving(false);
+      if (done.length) removeRows(done); else refreshQuietly();
+    }
+  };
   /** «Скачать ТТН»: файл отдаёт Studio2 потоком (прямой ссылки нет), поэтому качаем запросом с сессией и сохраняем сами,
    *  чтобы показать понятную ошибку, если файл недоступен. */
   const downloadTtn = async (row: ReturnRow) => {
@@ -96,5 +129,5 @@ export function useReturnActions({ setItems, savingNow, refreshQuietly, setScanR
       return false;
     }
   };
-  return { ttnError, ttnBusy, downloadTtn, saving, markError, mark, processScan };
+  return { archive, archiving, archiveError, ttnError, ttnBusy, downloadTtn, saving, markError, mark, processScan };
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetSta
 import { ApiError } from '../api/client';
 import { API_BASE_URL } from '../config';
 import { getReturnChanges, getReturnCounts, listReturns, returnEventsUrl, type ReturnPage, type ReturnRow } from '../api/returns';
-import { applyReturnsDelta, mergeRows, readCounts, readList, rememberCounts, rememberList, replaceFirstPage, returnsCacheEpoch } from './returnsCache';
+import { applyReturnsDelta, forgetLists, mergeRows, readCounts, readList, rememberCounts, rememberList, replaceFirstPage, returnsCacheEpoch } from './returnsCache';
 import { PAGE_SIZE, LOAD_AHEAD_PX } from './returnsModel';
 import type { ReturnsSection } from './useReturnsQuery';
 
@@ -22,6 +22,8 @@ const listKeyFor = (partnerId: number, section: ReturnsSection, filters: Record<
 
 export function useReturnsData({ allowed, section, filters, partnerId, phone, currentSearch, suppressedSearch, suggestionSearch, focused, setSuggestions, setActiveSuggestion, setSuggestionsOpen }: Options) {
   const firstPageKey = listKeyFor(partnerId, section, filters, 1);
+  /** Вид «Архив»: его `total` — не счётчик вкладки. */
+  const archiveView = !!filters.archived;
   // Уже открытый список показывается сразу, свежие данные приходят в фоне
   const [initialHit] = useState(() => readList<ReturnPage, ReturnRow>(firstPageKey));
   // Эпоха кэша на момент открытия страницы: после выхода или 401 кэш очищен, и эта страница в него больше не пишет.
@@ -77,11 +79,11 @@ export function useReturnsData({ allowed, section, filters, partnerId, phone, cu
   useEffect(() => {
     if (!allowed || !data || (!filters.clientId && facetRevision === 0)) return;
     const controller = new AbortController();
-    listReturns(section, { page: 1, pageSize: 1, signal: controller.signal })
+    listReturns(section, { page: 1, pageSize: 1, filters: archiveView ? { archived: 'true' } : {}, signal: controller.signal })
       .then(result => { if (!controller.signal.aborted) setFacetData(result); })
       .catch(() => {});
     return () => controller.abort();
-  }, [allowed, section, partnerId, filters.clientId, facetRevision, !!data]);
+  }, [allowed, section, partnerId, filters.clientId, archiveView, facetRevision, !!data]);
   useEffect(() => {
     if (!allowed) return;
     const controller = new AbortController();
@@ -124,7 +126,7 @@ export function useReturnsData({ allowed, section, filters, partnerId, phone, cu
         setData(result);
         if (!filters.clientId) setFacetData(result);
         if (result.suppliers) setSupplierNames(result.suppliers);
-        setCounts(previous => ({ ...previous, [section]: result.total }));
+        if (!archiveView) setCounts(previous => ({ ...previous, [section]: result.total }));
         if (retain) setItems(previous => replaceFirstPage(previous, previousFirst, result.items));
         else { setItems(mergeRows([], result.items)); pagesRef.current = 1; setPagesLoaded(1); }
         if (!background && filters.search.length >= 2 && filters.search !== suppressedSearch.current) {
@@ -283,5 +285,27 @@ export function useReturnsData({ allowed, section, filters, partnerId, phone, cu
   const refreshQuietly = () => { quietRefresh.current = true; setRetry(n => n + 1); };
 
   const retryList = () => setRetry(n => n + 1);
-  return { data, facetData, items, setItems, supplierNames, counts, loading, error, retryList, loadingMore, moreError, hasMore, observable, scrollRef, sentinelRef, loadMore, refreshQuietly, savingNow };
+  /**
+   * Строки ушли из показанного списка (в архив или из него): убираем их сразу, поправляем «Найдено» и счётчик вкладки
+   * и перечитываем первую порцию. Порции сдвинулись на сервере, поэтому следующая догрузка начинается с перекрытием.
+   */
+  const removeRows = (keys: string[]) => {
+    const gone = new Set(keys);
+    const left = itemsRef.current.filter(row => !row.key || !gone.has(row.key));
+    const removed = itemsRef.current.length - left.length;
+    moreController.current?.abort(); setLoadingMore(false);
+    itemsRef.current = left;
+    setItems(left);
+    firstPageRows.current = firstPageRows.current.filter(row => !row.key || !gone.has(row.key));
+    pagesRef.current = Math.max(1, Math.floor(left.length / PAGE_SIZE)); setPagesLoaded(pagesRef.current);
+    setData(previous => previous && { ...previous, total: Math.max(0, previous.total - removed) });
+    setCounts(previous => {
+      const count = previous[section];
+      return count === null ? previous : { ...previous, [section]: Math.max(0, count + (archiveView ? removed : -removed)) };
+    });
+    // Другие виды этих вкладок (список и архив) теперь устарели
+    forgetLists(key => key !== shownKey.current && /^[^|]*\|(supplier|warehouse)\|/.test(key) && key.startsWith(`${partnerId}|`));
+    refreshQuietly();
+  };
+  return { removeRows, data, facetData, items, setItems, supplierNames, counts, loading, error, retryList, loadingMore, moreError, hasMore, observable, scrollRef, sentinelRef, loadMore, refreshQuietly, savingNow };
 }
