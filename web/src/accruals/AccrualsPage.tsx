@@ -6,9 +6,8 @@ import { formatMoney, formatRange } from '../lib/format';
 import { ozonImage } from '../lib/images';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
-import { DateFilterSection, FilterPanel } from '../ui/FilterPanel';
+import { DateFilter, FilterPanel } from '../ui/FilterPanel';
 import { FilterLayout } from '../ui/FilterLayout';
-import { FilterSection } from '../ui/FilterSection';
 import type { FilterChip } from '../ui/FilterChips';
 import { Informer } from '../ui/Informer';
 import { Lightbox } from '../ui/Lightbox';
@@ -109,14 +108,16 @@ export function AccrualsPage() {
   const searching = applied.search !== '' || listCount > 0;
 
   const panel = (hideTitle: boolean) => (
-    <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clearFilters}>
-      {LIST_FILTERS.map(({ key, title }) => (options[key].length > 0 || applied[key].length > 0) && (
-        <FilterSection key={key} title={title} active={applied[key].length > 0}>
-          <NameCheckboxGroup value={applied[key]} options={options[key]} onChange={(value) => pick({ [key]: value })} />
-        </FilterSection>
-      ))}
-      <DateFilterSection title="День начисления" from={applied.from} to={applied.to} onChange={(from, to) => pick(from || to ? { from: from || to, to: to || from } : presetRange('month'))} />
-    </FilterPanel>
+    <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clearFilters} blocks={[
+      ...LIST_FILTERS.map(({ key, title }) => (options[key].length > 0 || applied[key].length > 0) && {
+        id: key, title, active: applied[key].length > 0,
+        content: <NameCheckboxGroup value={applied[key]} options={options[key]} onChange={(value) => pick({ [key]: value })} />
+      }),
+      {
+        id: 'date', title: 'День начисления', active: !!(applied.from || applied.to),
+        content: <DateFilter from={applied.from} to={applied.to} onChange={(from, to) => pick(from || to ? { from: from || to, to: to || from } : presetRange('month'))} />
+      }
+    ]} />
   );
 
   return (

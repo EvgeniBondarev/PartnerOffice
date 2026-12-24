@@ -17,9 +17,8 @@ import { OrderDrawer } from './OrderDrawer';
 import { OrdersTable } from './OrdersTable';
 import { OrdersSearch } from './OrdersSearch';
 import { EMPTY_FILTERS, hasActiveFilters, PAGE_SIZE, readFilters, toQuery, writeParams, type OrderFilterState } from './params';
-import { DateFilterSection, FilterPanel } from '../ui/FilterPanel';
+import { DateFilter, FilterPanel } from '../ui/FilterPanel';
 import { FilterLayout } from '../ui/FilterLayout';
-import { FilterSection } from '../ui/FilterSection';
 import { CheckboxGroup } from '../ui/CheckboxGroup';
 import { splitList, toggleValue } from '../lib/multi';
 import type { FilterChip } from '../ui/FilterChips';
@@ -155,38 +154,32 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
   ];
   const toRadio = (items: Array<{ id: number; name: string; count?: number }> = []) => items.map((item) => ({ value: String(item.id), label: item.name, count: item.count }));
   const renderPanel = (hideTitle: boolean) => (
-    <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clearFilters}>
-      {(filterOptions?.suppliers?.length ?? 0) > 0 && (
-        <FilterSection title="Поставщик" active={!!applied.supplierId} defaultOpen={!hideTitle || !!applied.supplierId}>
-          <CheckboxGroup value={applied.supplierId} options={toRadio(filterOptions?.suppliers)} onChange={(supplierId) => pick({ supplierId })} />
-        </FilterSection>
-      )}
-      {(filterOptions?.statuses.length ?? 0) > 0 && (
-        <FilterSection title="Внутренний статус" active={!!applied.statusId} defaultOpen={!hideTitle || !!applied.statusId}>
-          <CheckboxGroup
-            value={applied.statusId}
-            options={(filterOptions?.statuses ?? []).map((item) => ({ value: String(item.id), label: item.name, count: item.count }))}
-            onChange={(statusId) => pick({ statusId })}
-          />
-        </FilterSection>
-      )}
-      {(filterOptions?.ozonStatuses?.length ?? 0) > 0 && (
-        <FilterSection title="Статус маркетплейса" active={!!applied.ozonStatus} defaultOpen={!hideTitle || !!applied.ozonStatus}>
-          <CheckboxGroup value={applied.ozonStatus} options={(filterOptions?.ozonStatuses ?? []).map(name => ({ value: name, label: name, count: filterOptions?.ozonStatusCounts?.[name] }))} onChange={(ozonStatus) => pick({ ozonStatus })} />
-        </FilterSection>
-      )}
-      {(filterOptions?.warehouses.length ?? 0) > 0 && (
-        <FilterSection title="Склад" active={!!applied.warehouseId} defaultOpen={!hideTitle || !!applied.warehouseId}>
-          <CheckboxGroup value={applied.warehouseId} options={toRadio(filterOptions?.warehouses)} onChange={(warehouseId) => pick({ warehouseId })} />
-        </FilterSection>
-      )}
-      {(filterOptions?.clients.length ?? 0) > 0 && (
-        <FilterSection title="Клиент" active={!!applied.clientId} defaultOpen={!hideTitle || !!applied.clientId}>
-          <CheckboxGroup value={applied.clientId} options={toRadio(filterOptions?.clients)} onChange={(clientId) => pick({ clientId })} />
-        </FilterSection>
-      )}
-      <DateFilterSection defaultOpen={!hideTitle || !!(applied.from || applied.to)} title="Дата заказа" from={applied.from} to={applied.to} onChange={(from, to) => pick({ from, to })} />
-    </FilterPanel>
+    <FilterPanel activeCount={activeCount} hideTitle={hideTitle} onClear={clearFilters} blocks={[
+      (filterOptions?.suppliers?.length ?? 0) > 0 && {
+        id: 'supplier', title: 'Поставщик', active: !!applied.supplierId, defaultOpen: !hideTitle || !!applied.supplierId,
+        content: <CheckboxGroup value={applied.supplierId} options={toRadio(filterOptions?.suppliers)} onChange={(supplierId) => pick({ supplierId })} />
+      },
+      (filterOptions?.statuses.length ?? 0) > 0 && {
+        id: 'status', title: 'Внутренний статус', active: !!applied.statusId, defaultOpen: !hideTitle || !!applied.statusId,
+        content: <CheckboxGroup value={applied.statusId} options={toRadio(filterOptions?.statuses)} onChange={(statusId) => pick({ statusId })} />
+      },
+      (filterOptions?.ozonStatuses?.length ?? 0) > 0 && {
+        id: 'ozonStatus', title: 'Статус маркетплейса', active: !!applied.ozonStatus, defaultOpen: !hideTitle || !!applied.ozonStatus,
+        content: <CheckboxGroup value={applied.ozonStatus} options={(filterOptions?.ozonStatuses ?? []).map(name => ({ value: name, label: name, count: filterOptions?.ozonStatusCounts?.[name] }))} onChange={(ozonStatus) => pick({ ozonStatus })} />
+      },
+      (filterOptions?.warehouses.length ?? 0) > 0 && {
+        id: 'warehouse', title: 'Склад', active: !!applied.warehouseId, defaultOpen: !hideTitle || !!applied.warehouseId,
+        content: <CheckboxGroup value={applied.warehouseId} options={toRadio(filterOptions?.warehouses)} onChange={(warehouseId) => pick({ warehouseId })} />
+      },
+      (filterOptions?.clients.length ?? 0) > 0 && {
+        id: 'client', title: 'Клиент', active: !!applied.clientId, defaultOpen: !hideTitle || !!applied.clientId,
+        content: <CheckboxGroup value={applied.clientId} options={toRadio(filterOptions?.clients)} onChange={(clientId) => pick({ clientId })} />
+      },
+      {
+        id: 'date', title: 'Дата заказа', active: !!(applied.from || applied.to), defaultOpen: !hideTitle || !!(applied.from || applied.to),
+        content: <DateFilter from={applied.from} to={applied.to} onChange={(from, to) => pick({ from, to })} />
+      }
+    ]} />
   );
 
   // Подгрузка при прокрутке: следим за меткой в конце списка внутри прокручиваемой области.

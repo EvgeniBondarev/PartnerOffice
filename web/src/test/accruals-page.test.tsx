@@ -228,3 +228,23 @@ describe('Период начислений', () => {
     expect(readAccrualFilters(new URLSearchParams('status=A&status=A&status=&client=X%2C+Y'), today)).toMatchObject({ statuses: ['A'], clients: ['X, Y'] });
   });
 });
+
+describe('Порядок блоков фильтров на странице начислений', () => {
+  afterEach(() => { window.localStorage.clear(); vi.unstubAllGlobals(); });
+  it('меняется и сохраняется после перезагрузки', async () => {
+    const user = userEvent.setup();
+    const titles = () => screen.getAllByRole('button', { name: /^Переместить блок/ }).map(node => node.getAttribute('aria-label'));
+    api();
+    const view = renderApp('/accruals');
+    await waitFor(() => expect(titles()).toHaveLength(5));
+    const last = titles()[4];
+    expect(last).toBe('Переместить блок «День начисления»');
+    screen.getByRole('button', { name: last! }).focus();
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}');
+    const moved = titles();
+    expect(moved[0]).toBe(last);
+    view.unmount();
+    renderApp('/accruals');
+    await waitFor(() => expect(titles()).toEqual(moved));
+  });
+});
