@@ -702,6 +702,81 @@ describe('Возвраты', () => {
     expect(screen.queryByText('Загружаем возвраты…')).not.toBeInTheDocument();
   });
 
+  describe('фоновое обновление во время видимой загрузки не оставляет вечные скелетоны', () => {
+    const gate = () => { let open: () => void = () => undefined; const promise = new Promise<void>(resolve => { open = resolve; }); return { promise, open }; };
+    const me = () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4, 5] });
+    // /counts замокан: иначе 404 запускает запасные запросы списка по разделам и сбивает нумерацию ответов
+    const noCounts = () => json({ counts: {} });
+    const lists = (calls: ReturnType<typeof mockApi>) => calls.filter(c => c.url.startsWith('/partner-api/returns?') && !c.url.endsWith('pageSize=1'));
+
+    it('фокус окна, пока первая порция ещё в пути: строки появляются', async () => {
+      const first = gate();
+      let requests = 0;
+      const calls = mockApi({
+        '/partner-api/auth/me': me,
+        '/partner-api/returns/counts': noCounts,
+        '/partner-api/returns?*': async () => { if (++requests === 1) await first.promise; return json(received()); }
+      });
+      renderApp('/returns/received');
+      await waitFor(() => expect(lists(calls)).toHaveLength(1));
+      act(() => { window.dispatchEvent(new Event('focus')); });
+      await act(async () => first.open());
+      expect(await screen.findByText('Товар А')).toBeInTheDocument();
+      expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    });
+
+    it('медленный ответ: таймер не перезапускает незавершённую загрузку', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const first = gate();
+      try {
+        const calls = mockApi({
+          '/partner-api/auth/me': me,
+          '/partner-api/returns/counts': noCounts,
+          '/partner-api/returns?*': async () => { await first.promise; return json(received()); }
+        });
+        renderApp('/returns/received');
+        await waitFor(() => expect(lists(calls)).toHaveLength(1));
+        await act(() => vi.advanceTimersByTimeAsync(31_000));
+        expect(lists(calls)).toHaveLength(1);
+        await act(async () => first.open());
+        expect(await screen.findByText('Товар А')).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it.each([
+      ['строки появляются', 200, 'Товар А'],
+      ['при сбое видна ошибка', 503, 'Не удалось загрузить возвраты']
+    ])('отметка ответила после смены фильтра и перечитала список: %s', async (_name, status, expected) => {
+      const save = gate(), filtered = gate();
+      let requests = 0;
+      const calls = mockApi({
+        '/partner-api/auth/me': me,
+        '/partner-api/returns/counts': noCounts,
+        '/partner-api/returns?*': async () => {
+          const request = ++requests;
+          if (request === 1) return json(received());
+          if (request === 2) await filtered.promise;   // загрузка по новому фильтру, её прервёт перечитывание
+          return status === 200 ? json(received()) : json({ error: 'Сбой' }, status);
+        },
+        'POST /partner-api/returns/mark*': async () => { await save.promise; return json({ error: 'Возврат не найден.' }, 404); }
+      });
+      renderApp('/returns/received');
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: /^Статус приёмки:/ }));
+      await user.click(await screen.findByRole('menuitemradio', { name: 'Принят' }));
+      await user.click(within(screen.getByRole('group', { name: 'Приёмка' })).getByRole('checkbox', { name: 'Ожидает' }));
+      await waitFor(() => expect(lists(calls)).toHaveLength(2));
+      await act(async () => save.open());
+      await waitFor(() => expect(lists(calls)).toHaveLength(3));
+      await act(async () => filtered.open());
+      expect(await screen.findByText(expected)).toBeInTheDocument();
+      expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    });
+  });
+
   it('список статуса открывается с клавиатуры и закрывается по Esc', async () => {
     const calls = mockApi({
       '/partner-api/auth/me': () => json({ id: 1, name: 'Партнёр', email: null, permissions: [4, 5] }),
