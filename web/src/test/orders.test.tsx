@@ -230,6 +230,8 @@ describe('Фильтры и подгрузка', () => {
     await user.click(await screen.findByRole('option', { name: /0123-0007-1/ }));
     expect(search).toHaveValue('0123-0007-1');
     expect(calls.some((c) => c.url.includes('/suggestions?q=11'))).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.queryByRole('listbox', { name: 'Подсказки по заказам' })).not.toBeInTheDocument();
   });
 
   it('фильтры панели и поиск применяются сразу, лежат в адресе; теги и «Очистить всё» их снимают, поиск остаётся', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { getOrderSuggestions, type OrderGroup, type OrderSuggestion } from '../api/orders';
 import { Button } from '../ui/Button';
 import { SearchField } from '../ui/SearchField';
@@ -21,6 +21,7 @@ export function OrdersSearch({ group, value, onValueChange, applied, onApply }: 
   const [suggestions, setSuggestions] = useState<OrderSuggestion[]>([]);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const selectedSearch = useRef<string | null>(null);
   const set = (patch: { search: string }) => onValueChange(patch.search);
   const draft = { search: value };
   const onSubmit = (event: FormEvent) => {
@@ -39,7 +40,7 @@ export function OrdersSearch({ group, value, onValueChange, applied, onApply }: 
 
   useEffect(() => {
     const search = draft.search.trim();
-    if (search.length < 2) {
+    if (search.length < 2 || search === selectedSearch.current) {
       setSuggestions([]);
       return;
     }
@@ -69,6 +70,7 @@ export function OrdersSearch({ group, value, onValueChange, applied, onApply }: 
           placeholder="Номер, товар, артикул или трек-номер"
           value={draft.search}
           onValueChange={(search) => {
+            selectedSearch.current = null;
             set({ search });
             setSuggestionsOpen(true);
           }}
@@ -81,7 +83,7 @@ export function OrdersSearch({ group, value, onValueChange, applied, onApply }: 
             if (event.key === 'Escape') { setSuggestionsOpen(false); setActiveSuggestion(-1); }
             else if (event.key === 'ArrowDown' && suggestions.length) { event.preventDefault(); setSuggestionsOpen(true); setActiveSuggestion(value => Math.min(value + 1, suggestions.length - 1)); }
             else if (event.key === 'ArrowUp' && suggestionsOpen && suggestions.length) { event.preventDefault(); setActiveSuggestion(value => Math.max(value - 1, 0)); }
-            else if (event.key === 'Enter' && suggestionsOpen && activeSuggestion >= 0) { event.preventDefault(); const chosen = suggestionLabel(suggestions[activeSuggestion]); set({ search: chosen }); onApply(chosen); setSuggestionsOpen(false); }
+            else if (event.key === 'Enter' && suggestionsOpen && activeSuggestion >= 0) { event.preventDefault(); const chosen = suggestionLabel(suggestions[activeSuggestion]); selectedSearch.current = chosen; set({ search: chosen }); onApply(chosen); setSuggestionsOpen(false); }
           }}
           maxLength={100}
         />
@@ -99,6 +101,7 @@ export function OrdersSearch({ group, value, onValueChange, applied, onApply }: 
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
                       const chosen = suggestionLabel(item);
+                      selectedSearch.current = chosen;
                       set({ search: chosen });
                       onApply(chosen);
                       setSuggestionsOpen(false);
