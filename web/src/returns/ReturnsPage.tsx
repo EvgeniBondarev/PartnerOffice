@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import type { ReturnRow } from '../api/returns';
 import { useAuth } from '../auth/AuthContext';
 import { hasPermission } from '../lib/permissions';
+import { FoundElsewhere } from '../search/FoundElsewhere';
+import { shownReturns } from '../search/sections';
+import { useFoundCounts } from '../search/useFoundCounts';
 import { Informer } from '../ui/Informer';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import { ReturnsControls } from './ReturnsControls';
@@ -26,15 +29,22 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
   const canWork = hasPermission(partner, 'ReturnsWork');
   const phone = useMediaQuery('(max-width: 767px)', false);
   const { filters: panelFilters, pvzDraft, setPvzDraft, change, clear, activeCount } = useReturnsQuery(section);
-  // Ссылка «На полке» из заказов приходит с ?search=артикул: поиск стартует с ним (только на «Полке»; дальше он живёт как обычный поиск).
-  const [urlParams] = useSearchParams();
-  const [initialSearch] = useState(() => section === 'shelf' ? (urlParams.get('search') ?? '').trim().slice(0, 100) : '');
+  // Ссылки «Также есть в» и «На полке» приходят с ?search=…: поиск стартует с ним, дальше он живёт как обычный поиск.
+  const [urlParams, setUrlParams] = useSearchParams();
+  const urlSearch = (urlParams.get('search') ?? '').trim().slice(0, 100);
+  const [initialSearch] = useState(urlSearch);
   const [searchDraft, setSearchDraft] = useState(initialSearch);
   const [search, setSearch] = useState(initialSearch);
   const filters = useMemo(() => {
     const { archived, ...rest } = panelFilters;   // пустое значение в запрос не уходит: сервер ждёт true или ничего
     return { search, ...rest, ...(archived ? { archived } : {}) };
   }, [search, panelFilters]);
+  // Поиск сменили на странице: прежний из ссылки убираем из адреса, иначе обновление страницы вернуло бы его.
+  useEffect(() => {
+    if (!urlSearch || search === urlSearch) return;
+    setUrlParams(previous => { const next = new URLSearchParams(previous); next.delete('search'); return next; }, { replace: true });
+  }, [search, urlSearch, setUrlParams]);
+  const found = useFoundCounts(partner?.id ?? 0, allowed ? search : '', allowed);
   const [scanResult, setScanResult] = useState<ScanResult>(null);
   const [reviewNotice, setReviewNotice] = useState('');
   useEffect(() => {
@@ -164,6 +174,7 @@ export function ReturnsPage({ section = 'waiting' }: { section?: ReturnsSection 
     <ReturnsResults section={section} canWork={canWork} phone={phone} data={data} items={items} loading={loading} error={error}
       retryList={retryList} scanResult={scanResult} ttnError={ttnError} markError={markError} saving={saving}
       reviewNotice={reviewNotice} loadedSearch={search}
+      foundElsewhere={<FoundElsewhere found={found} search={search} shown={shownReturns(section, panelFilters)} total={data?.total ?? 0} filtered={activeCount > 0} />}
       archive={archive} archiving={archiving} archiveError={archiveError} selectionScope={`${section}|${new URLSearchParams(filters)}`} onClearSearch={() => { clear(); setSearchDraft(''); setSearch(''); }}
       ttnBusy={ttnBusy} downloadTtn={downloadTtn} mark={mark} highlighted={highlighted} searching={activeCount > 0 || !!search}
       loadingMore={loadingMore} moreError={moreError} hasMore={hasMore} observable={observable}

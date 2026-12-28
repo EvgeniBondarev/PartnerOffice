@@ -186,6 +186,11 @@ export const getOrderFilters = (signal?: AbortSignal, group?: OrderGroup) => req
 export const getOrderSuggestions = (query: string, signal?: AbortSignal, group?: OrderGroup) =>
   request<OrderSuggestion[]>(`${base}/suggestions?q=${encodeURIComponent(query)}&limit=10${group ? `&group=${group}` : ''}`, { signal });
 
+export interface OrderSearchCounts { work: number; sent: number; ready: number }
+/** Сколько заказов найдётся на каждой вкладке без остальных фильтров. */
+export const getOrderSearchCounts = (search: string, signal?: AbortSignal) =>
+  request<OrderSearchCounts>(`${base}/search-counts?search=${encodeURIComponent(search)}`, { signal });
+
 export const getOrder = (id: number, signal?: AbortSignal) => request<OrderDetails>(`${base}/${id}`, { signal });
 
 /** Ступень тарифа отгрузки Ozon: тип (discount / surcharge), процент и сумма. */

@@ -3,6 +3,9 @@ import { NavLink, useSearchParams } from 'react-router-dom';
 import type { CSSProperties } from 'react';
 import { getOrdersRevision, type OrderGroup, type OrderListItem } from '../api/orders';
 import { useAuth } from '../auth/AuthContext';
+import { hasPermission } from '../lib/permissions';
+import { FoundElsewhere } from '../search/FoundElsewhere';
+import { useFoundCounts } from '../search/useFoundCounts';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Informer } from '../ui/Informer';
@@ -69,6 +72,8 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
   const [filtersKey, setFiltersKey] = useState(0);
   const filterOptions = useOrderFilters(partner?.id ?? 0, group, filtersKey);
   const orders = useOrders({ ...toQuery(applied), group }, PAGE_SIZE, partner?.id ?? 0);
+  const appliedSearch = applied.search.trim();
+  const found = useFoundCounts(partner?.id ?? 0, appliedSearch, hasPermission(partner, 'ViewReturns'));
 
   const actions = useOrderActions({
     onNotice: setNotice,
@@ -206,6 +211,7 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
   const opened = openedId === null ? null : items.find((item) => item.id === openedId) ?? null;
   const filtered = hasActiveFilters(applied);
   const empty = !orders.loading && !orders.error && items.length === 0;
+  const foundElsewhere = <FoundElsewhere found={found} search={appliedSearch} shown={[`orders:${group}`]} total={orders.total} filtered={activeCount > 0} />;
   const noticeIllustration = (item: Notice) => {
     if (item.title.startsWith('Этикетка заказа') && item.title.endsWith('готова')) return labelReadyIllustration;
     if (!item.title.startsWith('Не удалось получить этикетку')) return undefined;
@@ -285,9 +291,10 @@ export function OrdersPage({ group }: { group: OrderGroup }) {
           Найдено: {orders.total.toLocaleString('ru-RU')}
         </div>
       )}
+      {!orders.loading && !orders.error && !empty && foundElsewhere}
 
       {empty ? (
-        <EmptyState illustration={emptyOrdersIllustration} title={filtered ? 'Ничего не найдено' : 'Заказов пока нет'}>
+        <EmptyState illustration={emptyOrdersIllustration} title={filtered ? 'Ничего не найдено' : 'Заказов пока нет'} action={foundElsewhere}>
           {filtered ? 'Попробуйте выбрать другие фильтры или сбросить их.' : 'Заказы появятся здесь, когда владелец откроет вам доступ к ним.'}
         </EmptyState>
       ) : (
