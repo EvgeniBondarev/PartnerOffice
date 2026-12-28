@@ -66,6 +66,14 @@ export function getReturnCounts(signal?: AbortSignal): Promise<ReturnCounts> {
   return request<ReturnCounts>(`${ROOT}/counts`, { signal });
 }
 
+/** Tabs of the cross-tab search. Written-off shelf rows and archived rows are separate: their tabs hide them by default. */
+export type ReturnSearchBucket = 'waiting' | 'transit' | 'received' | 'shelf' | 'shelf_written_off' | 'supplier' | 'supplier_archived' | 'us' | 'us_archived' | 'defect';
+export interface ReturnSearchCounts { counts: Partial<Record<ReturnSearchBucket, number>> }
+/** How many rows each tab would show for this search without its other filters; only non-zero tabs are returned. */
+export function getReturnSearchCounts(search: string, signal?: AbortSignal): Promise<ReturnSearchCounts> {
+  return request<ReturnSearchCounts>(`${ROOT}/search-counts?search=${encodeURIComponent(search)}`, { signal });
+}
+
 /** Address of the server-sent revision stream (EventSource cannot go through `request`). */
 export const returnEventsUrl = (): string => apiUrl(`${ROOT}/events`);
 

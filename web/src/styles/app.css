@@ -961,3 +961,20 @@ button.po-day:disabled { cursor: default; }
   .pa-returns__search-row { flex: 1 1 100%; max-width: none; min-width: 0; flex-wrap: wrap; }
   .pa-returns__search-row:has(.pa-returns__search-label) { padding-top: 20px; }
 }
+/* ---------- «Также есть в»: где ещё нашёлся поиск ---------- */
+.pa-found { color: var(--ozi-text-secondary-transparent); display: flex; flex-direction: column; font: 400 15px/20px var(--global-font); gap: 4px; margin-bottom: 8px; }
+.pa-found__row { align-items: baseline; display: flex; gap: 12px; }
+.pa-found__row > span { flex: none; }
+.pa-found__links { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 0; }
+.pa-found .pa-link-inline { border-radius: 6px; text-decoration: none; }
+.pa-found .pa-link-inline:hover { color: var(--action-600); text-decoration: underline; }
+.pa-found .pa-link-inline:focus-visible { outline: 2px solid var(--action-400); outline-offset: 2px; }
+.pa-empty__action:empty { display: none; }
+.pa-empty__action .pa-found { align-items: center; margin-bottom: 0; }
+.pa-empty__action .pa-found__row { align-items: center; flex-direction: column; gap: 4px; }
+.pa-empty__action .pa-found__links { justify-content: center; }
+@media (max-width: 767px) {
+  .pa-found__row { flex-direction: column; gap: 0; }
+  .pa-found__links { gap: 0 16px; }
+  .pa-found .pa-link-inline { display: inline-block; padding: 6px 0; }
+}

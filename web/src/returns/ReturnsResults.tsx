@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { MarkPatch, ReturnPage, ReturnRow } from '../api/returns';
 import { ozonImage } from '../lib/images';
 import { formatDate, formatQuantity, formatUtcDateTime } from '../lib/format';
@@ -63,6 +63,8 @@ type Props = {
   reviewNotice: string;
   /** Поиск, по которому показан список: нужен для уточнения сообщения сканера. */
   loadedSearch: string; onClearSearch: () => void;
+  /** Ссылки «Также есть в»: под счётчиком списка, а если он пуст — в пустом состоянии. */
+  foundElsewhere: ReactNode;
   hasMore: boolean; observable: boolean; scrollRef: RefObject<HTMLDivElement | null>;
   sentinelRef: RefObject<HTMLDivElement | null>; loadMore: () => void;
   onTransferAccepted: (number: string) => void; onTransferShipped: () => void; refresh: () => void;
@@ -71,7 +73,7 @@ type Props = {
   /** Раздел и фильтры: при их смене выбранные строки сбрасываются. */
   selectionScope: string;
 };
-export function ReturnsResults({ section, canWork, phone, data, items, loading, error, retryList, scanResult, ttnError, markError, saving, ttnBusy, downloadTtn, mark, highlighted, searching, loadingMore, moreError, reviewNotice, loadedSearch, onClearSearch, hasMore, observable, scrollRef, sentinelRef, loadMore, onTransferAccepted, onTransferShipped, refresh, archive, archiving, archiveError, selectionScope }: Props) {
+export function ReturnsResults({ section, canWork, phone, data, items, loading, error, retryList, scanResult, ttnError, markError, saving, ttnBusy, downloadTtn, mark, highlighted, searching, loadingMore, moreError, reviewNotice, loadedSearch, foundElsewhere, onClearSearch, hasMore, observable, scrollRef, sentinelRef, loadMore, onTransferAccepted, onTransferShipped, refresh, archive, archiving, archiveError, selectionScope }: Props) {
   const [shipping, setShipping] = useState<ReturnRow | null>(null);
   const [accepting, setAccepting] = useState<ReturnRow | null>(null);
   const [image, setImage] = useState<{ url: string; alt: string } | null>(null);
@@ -225,6 +227,7 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
         {data?.partial && !error && <div className="pa-notice"><Informer kind="warning">Не все кабинеты обновились. Некоторые данные могут быть устаревшими.</Informer></div>}
         {loading && !data && !error && <div className="pa-list__summary" role="status" aria-label="Загружаем возвраты"><Skeleton width={110} height={24} /><Skeleton width={190} height={16} /></div>}
         {data && !error && <div className="pa-list__summary"><div className="po-page__count" role="status" aria-live="polite">Найдено: {data.total.toLocaleString('ru-RU')}</div><span>Время выгрузки: {formatUtcDateTime(data.snapshot_at)}{data.fbo_snapshot_at ? ` · FBO: ${formatUtcDateTime(data.fbo_snapshot_at)}` : ''}</span></div>}
+        {!loading && !error && items.length > 0 && foundElsewhere}
         {withSelect && !error && !loading && <div className="pa-returns__bulk">
           <label className="pa-filter-option ozi-table-500">
             <input type="checkbox" className="po-checkbox" disabled={archiving} checked={selected.length === pickableRows.length}
@@ -235,7 +238,7 @@ export function ReturnsResults({ section, canWork, phone, data, items, loading, 
           {toArchive.length > 0 && <Button size={400} loading={archiving} onClick={() => changeArchive(toArchive, true)}>В архив ({toArchive.length})</Button>}
           {toRestore.length > 0 && <Button variant="secondary" size={400} loading={archiving} onClick={() => changeArchive(toRestore, false)}>Вернуть из архива ({toRestore.length})</Button>}
         </div>}
-        {!loading && !error && data && items.length === 0 && <EmptyState illustration={emptyIllustration} title={searching ? 'По выбранным условиям ничего не найдено' : ({ waiting: 'Нет возвратов, ожидающих получения', transit: 'Нет возвратов в пути', received: 'Нет полученных возвратов', shelf: 'Нет возвратов на полке', supplier: 'Нет возвратов поставщику', warehouse: 'Нет возвратов на склад', defect: 'Нет возвратов с браком' } as const)[section]}>{searching ? <button type="button" className="pa-link" onClick={onClearSearch}>Сбросить поиск и фильтры</button> : 'Здесь появятся возвраты для этой вкладки.'}</EmptyState>}
+        {!loading && !error && data && items.length === 0 && <EmptyState illustration={emptyIllustration} action={foundElsewhere} title={searching ? 'По выбранным условиям ничего не найдено' : ({ waiting: 'Нет возвратов, ожидающих получения', transit: 'Нет возвратов в пути', received: 'Нет полученных возвратов', shelf: 'Нет возвратов на полке', supplier: 'Нет возвратов поставщику', warehouse: 'Нет возвратов на склад', defect: 'Нет возвратов с браком' } as const)[section]}>{searching ? <button type="button" className="pa-link" onClick={onClearSearch}>Сбросить поиск и фильтры</button> : 'Здесь появятся возвраты для этой вкладки.'}</EmptyState>}
         {!error && (loading || items.length > 0) && (
           phone
             ? <ul className="pa-returns-cards" aria-label={listLabel} aria-busy={loading}>{loading ? skeletonCards(6) : [...rows.map(row => <li ref={row.key === highlighted ? highlightedCard : undefined} className={`pa-returns-card${row.key === highlighted ? ' pa-returns__row--highlight' : ''}`} key={rowKey(row)}>
